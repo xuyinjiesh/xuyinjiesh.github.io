@@ -490,6 +490,40 @@
     };
   });
 
+  // 本地钟点，左闭右开；末段跨午夜。场景只声明覆盖范围，未迁移的组合仍用原主题。
+  var periods = [[0,'子夜'],[1,'深夜'],[5,'破晓'],[6,'拂晓'],[7,'朝暮'],[8,'上午'],
+    [11.5,'正午'],[12.5,'晌午'],[14,'下午'],[16.5,'夕照时分'],[17.5,'黄昏余晖'],
+    [18,'蓝调时刻'],[19,'初夜'],[21,'深夜'],[23,'子夜']];
+  var weather = null;
+  var scenes = [{ seasons: ['winter'], periods: ['初夜','深夜','子夜'],
+    variants: { snow: 'hearth-snow', rain: 'hearth-rain', fog: 'hearth-fog', clear: 'hearth-clear' }, fallback: 'snow' }];
+
+  function dailyScene(date, sky) {
+    var season = ['winter','spring','summer','autumn'][Math.floor((date.getMonth() + 1) % 12 / 3)];
+    var hour = date.getHours() + date.getMinutes() / 60;
+    var period = periods.filter(function (p) { return hour >= p[0]; }).pop()[1];
+    for (var scene of scenes) {
+      if (scene.seasons.includes(season) && scene.periods.includes(period)) {
+        var id = scene.variants[sky || scene.fallback];
+        if (id) return id;
+      }
+    }
+    return null;
+  }
+
+  var hearth = { snow: ['听雪','窗外落雪，炉上茶温'], rain: ['听雨','檐雨细细，炭火正红'],
+    fog: ['山雾','远山入雾，灯下煮茶'], clear: ['晴夜','明月照松，炉火映窗'] };
+  Object.keys(hearth).forEach(function (sky) {
+    var title = '围炉 · ' + hearth[sky][0];
+    THEMES['hearth-' + sky] = Object.assign({}, THEMES.winter, {
+      label: title, caption: hearth[sky][1], season: 'winter', sky: sky, motif: 'hearth',
+      vars: Object.assign({}, THEMES.winter.vars, { '--bg-2': '#101a29', '--accent': '#ffc58a', '--bubble-user-bg': 'rgba(233,147,76,.24)' }),
+      wallpaper: 'assets/wallpapers/hearth.webp', particles: { type: 'none' },
+      persona: { name: '我', avatar: '🍵', status: '煮茶中' },
+      greetings: ['茶刚煮好，来炉边坐坐吧。', '窗外是山，炉上有茶。今晚想聊点什么？']
+    });
+  });
+
   if (window.MusicLibrary) {
     Object.keys(THEMES).forEach(function (id) {
       var tracks = window.MusicLibrary.forTheme(id);
@@ -501,6 +535,10 @@
 
   var DAY_MS = 86400000;
   var selectedTheme = null;
+  try {
+    var savedTheme = localStorage.getItem('homepage.scene.v1');
+    if (Object.hasOwn(THEMES, savedTheme) && savedTheme !== 'birthday') selectedTheme = savedTheme;
+  } catch (e) {}
   var wallpaperRequest = 0;
   var lunarCalendar = null;
   try {
@@ -582,7 +620,8 @@
         best = { rule: RULES[i], dayOffset: hit.dayOffset };
       }
     }
-    return build(best.rule.id, best.dayOffset);
+    var scene = THEMES[best.rule.id].category === 'daily' && dailyScene(date, weather);
+    return build(scene || best.rule.id, best.dayOffset);
   }
 
   function build(id, dayOffset) {
@@ -593,6 +632,7 @@
       caption: t.caption,
       category: t.category,
       motif: t.motif,
+      sky: t.sky,
       dayOffset: dayOffset,
       season: t.season || null,
       music: t.music || null,
@@ -645,11 +685,13 @@
 
   function select(id) {
     selectedTheme = id && THEMES[id] && id !== 'birthday' ? id : null;
+    try { localStorage.setItem('homepage.scene.v1', selectedTheme || 'auto'); } catch (e) {}
     var url = new URL(location.href);
     url.searchParams.delete('theme');
     history.replaceState(null, '', url.pathname + url.search + url.hash);
     return resolve(new Date());
   }
 
-  window.ThemeEngine = { resolve: resolve, apply: apply, THEMES: THEMES, get: get, select: select };
+  window.ThemeEngine = { resolve: resolve, apply: apply, THEMES: THEMES, get: get, select: select,
+    setWeather: function (sky) { weather = sky; } };
 })();

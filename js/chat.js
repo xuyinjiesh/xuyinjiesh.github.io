@@ -75,6 +75,19 @@
   var WEATHER_KEY = 'homepage.weather.v1';
   var $weather = document.getElementById('weather-toggle');
   var weatherTimer = null;
+  var localMood = null;
+  function syncMood() {
+    var sky = theme.sky && !document.documentElement.hasAttribute('data-bing-wallpaper') && theme.sky;
+    if (window.AmbientAudio) window.AmbientAudio.setMood(sky ? 'hearth-' + (sky === 'rain' ? 'rain' : 'snow') : localMood);
+  }
+  document.addEventListener('wallpaperchange', syncMood);
+  function updateWeather(code) {
+    localMood = moodFromCode(code);
+    ThemeEngine.setWeather(code == null ? null : code === 45 || code === 48 ? 'fog' :
+      localMood === 'wind' ? 'snow' : localMood ? 'rain' : 'clear');
+    checkTheme();
+    syncMood();
+  }
   var weatherOn = (function () {
     try { return localStorage.getItem(WEATHER_KEY) === 'on'; } catch (e) { return false; }
   })();
@@ -97,7 +110,7 @@
       '&longitude=' + lon + '&current=weather_code';
     return fetch(url).then(function (r) { return r.json(); }).then(function (d) {
       var code = d && d.current && d.current.weather_code;
-      if (window.AmbientAudio) window.AmbientAudio.setMood(moodFromCode(code));
+      if (weatherOn && Number.isFinite(code)) updateWeather(code);
     });
   }
 
@@ -140,6 +153,7 @@
   function startWeather() {
     if (!('geolocation' in navigator)) { weatherOn = false; renderWeatherBtn(); return; }
     navigator.geolocation.getCurrentPosition(function (pos) {
+      if (!weatherOn) return;
       // 坐标裁到两位小数（约 1km 精度），够用也更克制
       var lat = parseFloat(pos.coords.latitude.toFixed(2));
       var lon = parseFloat(pos.coords.longitude.toFixed(2));
@@ -160,7 +174,7 @@
   function stopWeather() {
     clearInterval(weatherTimer); weatherTimer = null;
     stopBlueHour();
-    if (window.AmbientAudio) window.AmbientAudio.setMood(null);
+    updateWeather(null);
   }
 
   $weather.addEventListener('click', function () {
@@ -830,6 +844,7 @@
     else renderQuickReplies();
     syncParticles();
     if (window.AmbientAudio) window.AmbientAudio.setTheme(theme);
+    syncMood();
     return true;
   }
 
@@ -839,8 +854,7 @@
 
   // 跨过午夜（或跨过按小时命中的规则）时重新解析主题，只在真的变了的时候换装。
   // 用定期检查而不是一次性定时器，避免标签页休眠/系统挂起把定时器拖偏。
-  function scheduleThemeRefresh() {
-    function check() {
+  function checkTheme() {
       // 拿着暗号解锁过隐藏主题的访客不做自动换装，保持他解锁到的样子
       var storedKey = null;
       try { storedKey = localStorage.getItem(KEY_STORE); } catch (e) {}
@@ -849,13 +863,9 @@
       if (!next) return;
       // 只在主题真的变了才换装——每小时都重启一次音乐就本末倒置了
       if (next.id !== theme.id) switchTheme(next);
-    }
-    var now = new Date();
-    var midnight = new Date(now.getFullYear(), now.getMonth(), now.getDate() + 1, 0, 0, 3);
-    setTimeout(function () {
-      check();
-      setInterval(check, 30 * 1000);
-    }, midnight - now);
+  }
+  function scheduleThemeRefresh() {
+    setInterval(checkTheme, 30 * 1000);
   }
 
   function start() {
@@ -882,6 +892,7 @@
     renderMusicBtn();
     if (window.AmbientAudio) {
       window.AmbientAudio.setTheme(theme);
+      syncMood();
       window.AmbientAudio.setEnabled(musicOn);
     }
     renderWeatherBtn();

@@ -33,6 +33,7 @@
 <body>
   <!-- 背景层：壁纸 + 渐变 + 粒子 + 暗角，聊天窗浮在上面“沉”进去 -->
   <div class="bg-wallpaper" aria-hidden="true"></div>
+  <canvas id="hearth-view" aria-hidden="true" hidden></canvas>
   <div class="bg-gradient" aria-hidden="true"></div>
   <canvas id="particles" aria-hidden="true"></canvas>
   <div class="vignette" aria-hidden="true"></div>
@@ -111,16 +112,18 @@
     <div class="theme-tabs" role="tablist" aria-label="风景分类">
       <button type="button" role="tab" id="tab-term" aria-controls="theme-grid" aria-selected="true" data-category="term">二十四节气 <span>24</span></button>
       <button type="button" role="tab" id="tab-festival" aria-controls="theme-grid" aria-selected="false" tabindex="-1" data-category="festival">节日 <span>19</span></button>
-      <button type="button" role="tab" id="tab-daily" aria-controls="theme-grid" aria-selected="false" tabindex="-1" data-category="daily">日常 <span>6</span></button>
+      <button type="button" role="tab" id="tab-daily" aria-controls="theme-grid" aria-selected="false" tabindex="-1" data-category="daily">日常 <span>10</span></button>
       <button type="button" role="tab" id="tab-bing" aria-controls="bing-panel" aria-selected="false" tabindex="-1" data-category="bing">Bing 壁纸</button>
     </div>
     <div id="theme-grid" class="theme-grid" role="tabpanel" aria-labelledby="tab-term" tabindex="0"></div>
     <section id="bing-panel" class="bing-panel" role="tabpanel" aria-labelledby="tab-bing" tabindex="0" hidden>
       <div class="bing-heading"><div><p class="eyebrow">A WINDOW TO SOMEWHERE</p><h3>偶遇一帧远方</h3></div><span id="bing-active" class="bing-badge" hidden>正在使用</span></div>
-      <p class="bing-copy">随机遇见 Bing 的一处风景，喜欢再设为背景。</p>
+      <p class="bing-copy">默认显示 Bing 每日风景，也可以随机挑选并固定一张。</p>
       <div id="bing-preview" class="bing-preview" aria-busy="false"><p id="bing-placeholder">风景会出现在这里</p></div>
+      <p id="bing-source" class="bing-source" hidden><span>当前壁纸链接</span><a id="bing-source-link" target="_blank" rel="noopener noreferrer"></a></p>
       <p id="bing-status" class="bing-status" role="status">选一帧风景，送给此刻。</p>
       <div class="bing-actions">
+        <button id="bing-daily" type="button">每日更新</button>
         <button id="bing-random" type="button">随机一张</button>
         <button id="bing-apply" class="bing-apply" type="button" disabled>设为背景</button>
         <button id="bing-reset" type="button" disabled>恢复主题背景</button>
@@ -170,6 +173,7 @@
   <script src="js/note.js"></script>
   <script src="js/chat.js"></script>
   <script src="js/bing-wallpaper.js"></script>
+  <script src="js/hearth.js"></script>
   <script src="js/appearance.js"></script>
   <script>window.applyIdentity();</script>
 </body>

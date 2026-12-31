@@ -43,4 +43,4 @@ for (const [theme, track] of Object.entries({
 })) assert.equal(engine.get(theme).musicTrack.id, track, theme);
 assert.ok(fs.readFileSync(path.join(root, 'index.html'), 'utf8').indexOf('js/music.js') < fs.readFileSync(path.join(root, 'index.html'), 'utf8').indexOf('js/themes.js'));
 assert.equal(engine.get('spring-festival').music, 'https://cdn.pixabay.com/audio/2026/01/14/audio_3265c1aace.mp3');
-console.log('Passed 14 music entries (13 local and the original remote Spring Festival track), 50 themes and attribution.');
+console.log(`Passed 14 music entries, ${Object.keys(engine.THEMES).length} themes and attribution.`);

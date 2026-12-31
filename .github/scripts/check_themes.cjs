@@ -46,9 +46,21 @@ const dates = {
 for (const [date, expected] of Object.entries(dates)) assert.equal(engine.resolve(at(date)).id, expected, date);
 assert.equal(engine.resolve(new Date(2026, 5, 15, 2)).id, 'night');
 assert.equal(engine.resolve(at('2026-06-15')).id, 'summer');
+const winter = hour => new Date(2026, 11, 29, hour);
+assert.equal(engine.resolve(winter(18)).id, 'winter');
+assert.equal(engine.resolve(winter(19)).id, 'hearth-snow');
+for (const sky of ['snow', 'rain', 'fog', 'clear']) {
+  engine.setWeather(sky);
+  for (const hour of [0, 4, 19, 22, 23]) assert.equal(engine.resolve(winter(hour)).id, 'hearth-' + sky);
+  assert.equal(engine.resolve(winter(5)).id, 'night');
+  assert.equal(engine.resolve(new Date(2026, 11, 22, 22)).id, 'dongzhi');
+  assert.equal(engine.resolve(new Date(2026, 11, 31, 22)).id, 'new-year');
+}
+engine.setWeather(null);
+for (const sky of ['rain', 'snow']) assert.ok(fs.existsSync(path.join(root, `assets/audio/hearth-${sky}.wav`)));
 
 const publicThemes = Object.entries(engine.THEMES).filter(([id]) => id !== 'birthday');
-for (const [category, count] of [['term', 24], ['festival', 19], ['daily', 6]]) {
+for (const [category, count] of [['term', 24], ['festival', 19], ['daily', 10]]) {
   assert.equal(publicThemes.filter(([, theme]) => theme.category === category).length, count);
 }
 for (const [id] of Object.entries(engine.THEMES)) {
@@ -75,4 +87,4 @@ assert.equal(properties.get('--wallpaper'), 'url("https://example.com/personal-s
 const fallback = environment({ DateTimeFormat: function () { throw Error('unsupported calendar'); } });
 assert.equal(fallback.engine.resolve(at('2026-02-17')).id, 'spring-festival');
 assert.ok(fallback.engine.resolve(at('2040-06-15')));
-console.log(`Passed ${Object.keys(dates).length} calendar anchors, 49 public themes, wallpaper race, subdirectory URLs, and calendar fallback.`);
+console.log(`Passed ${Object.keys(dates).length} calendar anchors, ${publicThemes.length} public themes, hearth variants, wallpaper race, subdirectory URLs, and calendar fallback.`);

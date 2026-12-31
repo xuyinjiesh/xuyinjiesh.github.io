@@ -321,7 +321,8 @@
       return;
     }
     ensureSfx();
-    var next = SFX_EXTS.map(function (e) { return 'assets/audio/' + mood + '.' + e; });
+    var formats = mood.indexOf('hearth-') === 0 ? ['wav'] : SFX_EXTS;
+    var next = formats.map(function (e) { return 'assets/audio/' + mood + '.' + e; });
     if (sfxCandidates[0] === next[0] && moodSrc) {
       stopFade('sfx');
       waitingForSfx = true;

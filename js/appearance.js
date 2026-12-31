@@ -66,7 +66,8 @@
     grid.setAttribute('aria-labelledby', 'tab-' + category);
     grid.replaceChildren();
     grid.scrollTop = 0;
-    catalog.filter(function (id) { return ThemeEngine.THEMES[id].category === category; }).forEach(function (id) {
+    catalog.filter(function (id) { return ThemeEngine.THEMES[id].category === category; })
+      .sort(function (a, b) { return Number(!!ThemeEngine.THEMES[b].sky) - Number(!!ThemeEngine.THEMES[a].sky); }).forEach(function (id) {
       var theme = ThemeEngine.get(id);
       var tile = document.createElement('button');
       tile.type = 'button';

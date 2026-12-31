@@ -38,7 +38,7 @@ button { touch-action: manipulation; }
 [hidden] { display: none !important; }
 
 /* ---- 背景层 ---- */
-/* Bing 图片只在手动应用后覆盖主题壁纸，主题配色与音乐继续生效。 */
+/* Bing 图片覆盖主题壁纸，主题配色与音乐继续生效。 */
 .bg-wallpaper {
   position: fixed; inset: 0;
   background: var(--bing-wallpaper, var(--wallpaper, none)) center / cover no-repeat;
@@ -64,6 +64,31 @@ html[data-wallpaper] .bg-gradient, html[data-bing-wallpaper] .bg-gradient {
   to   { filter: brightness(1.12); }
 }
 #particles { position: fixed; inset: 0; pointer-events: none; }
+#hearth-view { position: fixed; inset: 0; width: 100%; height: 100%; pointer-events: none; }
+html[data-hearth] .bg-wallpaper { background-position: 9% 86%; }
+html[data-hearth] .bg-gradient {
+  background: linear-gradient(#0413265c, transparent 15%), radial-gradient(ellipse 36% 30% at 22% 37%, #03102380, transparent);
+  animation: none;
+}
+html[data-hearth] :is(.site-topbar, .site-footer) { text-shadow: 0 1px 5px #080f1d, 0 1px 10px #080f1d; --muted: #dde4eb; }
+html[data-hearth] .scene-toggle { background: #0b192b52; }
+html[data-hearth] .welcome-panel { align-self: start; margin-top: 10vh; text-shadow: 0 2px 10px #05101f; --muted: #dee5ee; }
+html[data-hearth] .welcome-panel h1 { margin: 12px 0; font-size: clamp(30px, 4.8vh, 54px); }
+html[data-hearth] :is(.season-note,.welcome-footnote) { display: none; }
+html[data-hearth] .chat-window { background: #0a192bb8; border-color: #ffd8a833; }
+@media (min-width: 761px) {
+  /* 将问候语放在窗洞中，避开左侧灯笼；宽屏时沿用页面的居中边距。 */
+  html[data-hearth] .welcome-panel { padding-left: clamp(0px, min(5.8vw, 590px - 39vw), 78px); }
+}
+@media (max-width: 760px) {
+  html[data-hearth] .welcome-panel { margin-top: 0; }
+  html[data-hearth] .welcome-panel h1 { font-size: 23px; margin: 0; }
+  html[data-hearth] .app-shell { padding-bottom: clamp(0px, calc(70dvh - 340px), 19dvh); }
+}
+@media (min-width: 761px) and (min-aspect-ratio: 2/1) {
+  html[data-hearth] .welcome-panel { margin-top: 3vh; }
+}
+@media (max-height: 620px) { html[data-hearth] .welcome-copy { display: none; } }
 .vignette {
   position: fixed; inset: 0; pointer-events: none;
   background: radial-gradient(120% 100% at 50% 45%, transparent 45%, rgba(0,0,0,.27));
@@ -498,6 +523,9 @@ html[data-loading] .page-loader { visibility: visible; opacity: 1; pointer-event
 .bing-preview img { display: block; width: 100%; height: 100%; object-fit: cover; }
 .bing-preview > p { padding: 20px; color: var(--muted); font-size: .75rem; letter-spacing: .08em; text-align: center; }
 .bing-preview[aria-busy="true"]::after { content: ''; position: absolute; inset: 0; background: color-mix(in srgb, var(--bg-2) 25%, transparent); pointer-events: none; }
+.bing-source { margin-top: 12px; font-size: .65rem; line-height: 1.7; }
+.bing-source span { display: block; color: var(--muted); }
+.bing-source a { color: var(--accent); overflow-wrap: anywhere; text-underline-offset: 3px; }
 .bing-status { margin: 12px 0; color: var(--muted); font-size: .68rem; line-height: 1.7; }
 .bing-actions { display: flex; flex-wrap: wrap; gap: 8px; }
 .bing-actions button { border: 1px solid var(--hairline); border-radius: 9px; padding: 10px 14px; background: transparent; color: var(--text); font-size: .7rem; cursor: pointer; }

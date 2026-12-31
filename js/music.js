@@ -86,6 +86,8 @@
     'default': ['gymnopedie-1', 'meditation-01'],
     spring: ['growing-up', 'bach-prelude'], summer: ['midsummer-sky', 'water-lily'],
     autumn: ['gymnopedie-1', 'meditation-01'], winter: ['snowfall', 'jul'],
+    'hearth-snow': ['snowfall', 'jul'], 'hearth-rain': ['water-lily', 'reverie'],
+    'hearth-fog': ['meditation-01', 'reverie'], 'hearth-clear': ['clair-de-lune', 'jul'],
     night: ['reverie', 'clair-de-lune', 'meditation-01'],
     lichun: ['growing-up'], yushui: ['water-lily'], jingzhe: ['bach-prelude'],
     chunfen: ['growing-up'], qingming: ['gymnopedie-1'], guyu: ['water-lily'],

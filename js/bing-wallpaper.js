@@ -1,4 +1,4 @@
-/* 可选 Bing 随机壁纸：打开面板才请求，手动应用后在本机保存同一张图片。
+/* 默认 Bing 每日壁纸，手动固定后在本机保存同一张图片。
  * 用 Blob URL 复用已下载的图片，避免随机接口在预览、应用时返回不同图片。
  */
 (function () {
@@ -9,17 +9,23 @@
   var STORE_KEY = 'homepage.bing-wallpaper.v1';
   var root = document.documentElement;
   var frame = document.getElementById('bing-preview');
+  var source = document.getElementById('bing-source');
+  var sourceLink = document.getElementById('bing-source-link');
   var placeholder = document.getElementById('bing-placeholder');
   var status = document.getElementById('bing-status');
   var randomButton = document.getElementById('bing-random');
   var applyButton = document.getElementById('bing-apply');
   var resetButton = document.getElementById('bing-reset');
+  var dailyButton = document.getElementById('bing-daily');
+  var daily = false;
+  var sceneKey = 'homepage.scene.v1';
   var badge = document.getElementById('bing-active');
   var selectionStatus = document.getElementById('theme-selection-status');
   var memoryHint = document.getElementById('bing-memory');
   var candidate = null;
   var candidateBlob = null;
   var candidateData = null;
+  var candidateSource = null;
   var applied = null;
   var busy = false;
   var attempted = false;
@@ -33,11 +39,24 @@
   function updateControls() {
     randomButton.disabled = busy;
     randomButton.textContent = busy ? '加载中…' : '随机一张';
-    applyButton.disabled = busy || !candidate || candidate === applied;
-    applyButton.textContent = candidate && candidate === applied ? '已设为背景' : '设为背景';
-    resetButton.disabled = !applied;
+    dailyButton.disabled = busy || daily;
+    dailyButton.textContent = daily ? '每日更新中' : '每日更新';
+    applyButton.disabled = busy || !candidate || (!daily && candidate === applied);
+    applyButton.textContent = candidate && candidate === applied ? (daily ? '固定这张' : '已设为背景') : '设为背景';
+    resetButton.disabled = !applied && !busy;
     badge.hidden = !applied;
     frame.setAttribute('aria-busy', String(busy));
+    source.hidden = !candidateSource;
+    sourceLink.textContent = candidateSource || '';
+    if (candidateSource) sourceLink.href = candidateSource;
+    else sourceLink.removeAttribute('href');
+  }
+
+  function imageSource(value) {
+    try {
+      var url = new URL(value);
+      return url.protocol === 'https:' && !url.username && !url.password ? url.href : null;
+    } catch (error) { return null; }
   }
 
   function notifyChange() {
@@ -78,12 +97,12 @@
     });
   }
 
-  async function remember(blob, data, url, version) {
+  async function remember(blob, data, url, sourceUrl, version) {
     try {
       var saved = data || await readImageData(blob);
       // 转换图片期间可能已恢复主题或应用另一张；旧任务不能写回选择。
       if (version !== selectionVersion || applied !== url) return;
-      localStorage.setItem(STORE_KEY, saved);
+      localStorage.setItem(STORE_KEY, JSON.stringify({ image: saved, source: sourceUrl }));
       memoryHint.textContent = '已记住这帧风景';
       status.textContent = '已记住这帧风景，下次打开还会在这里。';
     } catch (error) {
@@ -98,14 +117,24 @@
     var saved;
     try { saved = localStorage.getItem(STORE_KEY); } catch (error) { return; }
     if (!saved) return;
+    var savedSource = null;
+    // 兼容旧版只保存图片数据的记录；新记录同时保存对应的固定链接。
+    if (saved.charAt(0) === '{') {
+      try {
+        var record = JSON.parse(saved);
+        saved = record.image;
+        savedSource = imageSource(record.source);
+      } catch (error) { forgetSaved(); return; }
+    }
     // 只接受自己保存的图片数据，不恢复远程地址或已失效的 Blob URL。
-    if (!/^data:image\/[a-z0-9.+-]+;base64,[a-z0-9+/=]+$/i.test(saved)) { forgetSaved(); return; }
+    if (typeof saved !== 'string' || !/^data:image\/[a-z0-9.+-]+;base64,[a-z0-9+/=]+$/i.test(saved)) { forgetSaved(); return; }
     var controller = new AbortController();
     var timer = setTimeout(function () { controller.abort(); }, TIMEOUT_MS);
     try {
       var image = await decodeImage(saved, controller.signal);
       if (restoreCancelled) return;
       candidate = applied = candidateData = saved;
+      candidateSource = savedSource;
       attempted = true;
       frame.replaceChildren(image);
       root.style.setProperty('--bing-wallpaper', 'url("' + applied + '")');
@@ -123,8 +152,9 @@
     }
   }
 
-  async function randomPreview() {
+  async function randomPreview(asDaily) {
     if (busy) return;
+    var version = selectionVersion;
     restoreCancelled = true;
     attempted = true;
     busy = true;
@@ -135,24 +165,51 @@
     var url = null;
     try {
       var endpoint = new URL(ENDPOINT);
-      endpoint.searchParams.set('random', 'true');
+      if (!asDaily) endpoint.searchParams.set('random', 'true');
       endpoint.searchParams.set('resolution', '1080');
+      endpoint.searchParams.set('format', 'json');
       endpoint.searchParams.set('r', Date.now().toString(36) + Math.random().toString(36).slice(2, 8));
       var response = await fetch(endpoint.href, {
         signal: controller.signal, credentials: 'omit', cache: 'no-store', referrerPolicy: 'no-referrer'
       });
       if (!response.ok) throw new Error('Wallpaper request failed');
+      var metadata = await response.json();
+      var sourceUrl = imageSource(metadata.image_url);
+      if (!sourceUrl || !/^\d{4}-\d{2}-\d{2}$/.test(metadata.date)) throw new Error('Invalid wallpaper metadata');
+      // 用同一天的图片生成预览，避免再次随机导致链接与图片不一致。
+      endpoint.searchParams.delete('random');
+      endpoint.searchParams.delete('format');
+      endpoint.searchParams.set('date', metadata.date);
+      response = await fetch(endpoint.href, {
+        signal: controller.signal, credentials: 'omit', cache: 'no-store', referrerPolicy: 'no-referrer'
+      });
+      if (!response.ok) throw new Error('Wallpaper image request failed');
       var blob = await response.blob();
       if (!/^image\//i.test(blob.type) || !blob.size) throw new Error('Invalid image response');
       url = URL.createObjectURL(blob);
       var image = await decodeImage(url, controller.signal);
+      if (asDaily && selectionVersion !== version) return;
       var previous = candidate;
       candidate = url;
       candidateBlob = blob;
       candidateData = null;
+      candidateSource = sourceUrl;
       frame.replaceChildren(image);
       release(previous);
       status.textContent = '喜欢这帧风景，就把它设为背景吧。';
+      if (asDaily) {
+        var old = applied;
+        applied = candidate;
+        daily = true;
+        root.style.setProperty('--bing-wallpaper', 'url("' + applied + '")');
+        root.dataset.bingWallpaper = '';
+        release(old);
+        forgetSaved();
+        try { localStorage.removeItem(sceneKey); } catch (e) {}
+        memoryHint.textContent = '每天打开，遇见新的风景';
+        status.textContent = '今日风景 · ' + metadata.date;
+        notifyChange();
+      }
     } catch (error) {
       status.textContent = '这次没能载入风景，点击「随机一张」再试试。';
       if (!candidate) placeholder.textContent = '风景暂时没有抵达';
@@ -165,6 +222,8 @@
   }
 
   function reset() {
+    daily = false;
+    try { localStorage.setItem(sceneKey, 'auto'); } catch (e) {}
     restoreCancelled = true;
     selectionVersion++;
     var cleared = forgetSaved();
@@ -181,9 +240,12 @@
     }
   }
 
-  randomButton.addEventListener('click', randomPreview);
+  dailyButton.addEventListener('click', function () { randomPreview(true); });
+  randomButton.addEventListener('click', function () { randomPreview(false); });
   applyButton.addEventListener('click', function () {
     if (busy || !candidate) return;
+    daily = false;
+    try { localStorage.removeItem(sceneKey); } catch (e) {}
     restoreCancelled = true;
     var version = ++selectionVersion;
     var previous = applied;
@@ -195,9 +257,12 @@
     selectionStatus.textContent = '已应用 · Bing 壁纸';
     memoryHint.textContent = '正在记住这帧风景…';
     notifyChange();
-    remember(candidateBlob, candidateData, applied, version);
+    remember(candidateBlob, candidateData, applied, candidateSource, version);
   });
-  resetButton.addEventListener('click', reset);
+  resetButton.addEventListener('click', function () {
+    reset();
+    document.dispatchEvent(new CustomEvent('theme-request', { detail: null }));
+  });
 
   window.BingWallpaper = {
     open: function () { window.__bingWallpaperReady.then(function () { if (!attempted) randomPreview(); }); },
@@ -205,5 +270,12 @@
     isActive: function () { return !!applied; }
   };
   updateControls();
-  window.__bingWallpaperReady = restoreSaved();
+  async function init() {
+    var forced = new URLSearchParams(location.search).get('theme');
+    if (forced && ThemeEngine.get(forced)) return;
+    try { if (localStorage.getItem(sceneKey)) return; } catch (e) {}
+    await restoreSaved();
+    if (!applied && !restoreCancelled) await randomPreview(true);
+  }
+  window.__bingWallpaperReady = init();
 })();
