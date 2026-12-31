@@ -50,7 +50,7 @@ jobs:
 
       - uses: actions/configure-pages@v5
 
-      - name: 校验主题、音乐、地牢与原始文件
+      - name: 校验主题、音乐、围炉场景与原始文件
         run: |
           node .github/scripts/check_themes.cjs
           node .github/scripts/check_music.cjs

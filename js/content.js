@@ -145,10 +145,6 @@
         intent: 'liuyao'
       },
       {
-        keys: ['爬塔', '爬个塔', '地牢', '口袋地牢', '铁盔', '迷你游侠', '掷骰', '杀戮尖塔', '尖塔', '打牌', '卡牌', 'spire', 'mini rogue', 'iron helm'],
-        intent: 'spire'
-      },
-      {
         keys: ['纸条', '小纸条', '留言', '私信', 'note', 'message'],
         intent: 'note'
       },

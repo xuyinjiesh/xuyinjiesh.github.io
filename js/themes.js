@@ -101,7 +101,6 @@
     { label: '看看作品', intent: 'projects' },
     { label: '最近在忙什么', intent: 'now' },
     { label: '占一卦', intent: 'liuyao' },
-    { label: '爬个塔', intent: 'spire' },
     { label: '联系方式', intent: 'contact' }
   ];
 
@@ -147,7 +146,6 @@
         { label: '你是谁', intent: 'who' },
         { label: '看看作品', intent: 'projects' },
         { label: '给我拜个年', intent: 'bainian' },
-        { label: '爬个塔', intent: 'spire' },
         { label: '联系方式', intent: 'contact' }
       ]
     },
@@ -242,7 +240,6 @@
         { label: '生日快乐！', intent: 'birthday-wish' },
         { label: '你是谁', intent: 'who' },
         { label: '看看作品', intent: 'projects' },
-        { label: '爬个塔', intent: 'spire' },
         { label: '联系方式', intent: 'contact' }
       ]
     },

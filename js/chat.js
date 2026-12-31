@@ -254,7 +254,6 @@
     var time = new Date(opts.ts || Date.now());
     var ts = ('0' + time.getHours()).slice(-2) + ':' + ('0' + time.getMinutes()).slice(-2);
     li.innerHTML = '<div class="bubble">' + html + '</div><span class="ts">' + ts + '</span>';
-    if (li.querySelector('.sd')) li.classList.add('spire-response');
     $msgs.appendChild(li);
     scrollBottom();
     if (!opts.restore) saveMsg(side, html);
@@ -280,11 +279,6 @@
     chain = chain.then(function () {
       return items.reduce(function (p, item) {
         return p.then(function () {
-          if (item && item.instant) {
-            addMsg('bot', item.html);
-            if (item.onShown) item.onShown();
-            return;
-          }
           typingOn();
           return delay(rand(theme.typingDelay[0], theme.typingDelay[1])).then(function () {
             typingOff();
@@ -384,233 +378,6 @@
     navigator.clipboard.writeText(text).then(function () { btn.textContent = '已复制 ✓'; });
   });
 
-  // ---- 口袋地牢：房间二选一 + 骰子战斗 ----
-  var SPIRE_KEY = 'homepage.spire.v3';
-  var spire = null;
-  var spireReady = false;
-
-  function spireLoad() {
-    try {
-      var saved = JSON.parse(localStorage.getItem(SPIRE_KEY));
-      return window.Spire && window.Spire.isValidRun(saved) ? saved : null;
-    } catch (e) { return null; }
-  }
-
-  function spireFinished(run) { return !run || run.phase === 'over' || run.phase === 'won'; }
-
-  function spireSave() {
-    try {
-      if (spire) localStorage.setItem(SPIRE_KEY, JSON.stringify(spire));
-    } catch (e) {}
-  }
-
-  function spireHpBar(cur, max) {
-    var pct = max > 0 ? Math.max(0, Math.min(100, Math.round(cur / max * 100))) : 0;
-    return '<span class="sb-hp' + (pct <= 25 ? ' low' : '') + '"><i style="width:' + pct + '%"></i>' +
-      '<b>' + cur + '/' + max + '</b></span>';
-  }
-
-  // 内联线条图标不依赖系统的 emoji 字体。
-  function spireIcon(name) {
-    var paths = {
-      bat: '<path d="M12 10 9 6 8 9 2 5l1 10 5-2 4 6 4-6 5 2 1-10-6 4-1-3z"/>',
-      golem: '<path d="m6 3 12 1 3 6-2 11H5L3 10zM8 9h1m6 0h1M9 16h6"/>',
-      skeleton: '<path d="M5 14a9 9 0 1 1 14 0l-3 2v5H8v-5zM11 17v4m2-4v4"/><circle cx="8" cy="10" r="1.5"/><circle cx="16" cy="10" r="1.5"/><path d="m11 14 1-2 1 2"/>',
-      camp: '<path d="M12 2c2 6 7 7 7 12a7 7 0 0 1-14 0c0-3 2-5 4-7 0 3 1 4 2 4 2-2 1-6 1-9zM9 22l8-2m-10 0 8 2"/>',
-      treasure: '<path d="M3 11V8a5 5 0 0 1 5-5h8a5 5 0 0 1 5 5v3M3 11h18v10H3zM7 3v8m10-8v8"/><rect x="10" y="9" width="4" height="5" rx="1"/>',
-      merchant: '<path d="M9 5V3a3 3 0 0 1 6 0v2M6 6h12l2 13H4zM7 22h10M8 6l1 13m7-13-1 13M9 11h6"/>',
-      trap: '<path d="M2 20h20M3 20l3-10 3 10 3-14 3 14 3-10 3 10M5 4h3m9 0h2"/>',
-      boss: '<path d="m3 6 5 5 4-8 4 8 5-5-2 13H5zM5 22h14"/>',
-      unknown: '<path d="M5 22V3h14v19M2 22h20M10 9a2 2 0 1 1 3 2c-1 1-1 2-1 2m0 3v.1"/>'
-    };
-    return '<svg viewBox="0 0 24 24" fill="none" stroke="currentColor" stroke-width="1.3" stroke-linecap="round" stroke-linejoin="round" aria-hidden="true">' + (paths[name] || paths.unknown) + '</svg>';
-  }
-
-  function spireDie(value) {
-    var positions = {
-      1: [[12, 12]], 2: [[6, 6], [18, 18]], 3: [[6, 6], [12, 12], [18, 18]],
-      4: [[6, 6], [18, 6], [6, 18], [18, 18]],
-      5: [[6, 6], [18, 6], [12, 12], [6, 18], [18, 18]],
-      6: [[6, 6], [18, 6], [6, 12], [18, 12], [6, 18], [18, 18]]
-    };
-    return '<svg viewBox="0 0 24 24" role="img" aria-label="骰子 ' + value + ' 点"><rect x="1" y="1" width="22" height="22" rx="4" fill="none" stroke="currentColor"/>' +
-      positions[value].map(function (point) { return '<circle cx="' + point[0] + '" cy="' + point[1] + '" r="1.6" fill="currentColor"/>'; }).join('') + '</svg>';
-  }
-
-  function spireRoomCard(icon, tag, name, desc, hidden) {
-    return '<div class="sd-room' + (hidden ? ' sd-hidden' : '') + '"><span class="sd-room-tag">' + esc(tag) + '</span>' +
-      '<span class="sd-room-icon" aria-hidden="true">' + spireIcon(icon) + '</span><strong>' + esc(name) + '</strong>' +
-      '<span class="sd-room-desc">' + esc(desc) + '</span></div>';
-  }
-
-  function spireRelicCard(relic, upgrading) {
-    return '<div class="sd-relic-card"><div><strong>' + esc(relic.name) + '</strong><span class="sd-tag">' + esc(relic.tag) + '</span></div>' +
-      '<p>' + esc(upgrading ? relic.upgradeDesc : relic.desc) + '</p><small>' + esc(relic.hint) + '</small></div>';
-  }
-
-  function spireBoard(run) {
-    var v = window.Spire.view(run);
-    var h = '<div class="sb sd" data-phase="' + esc(v.phase) + '">';
-    h += '<div class="sd-heading"><strong>口袋地牢</strong><span>第 ' + v.floor + ' / 3 层</span></div>';
-    h += '<div class="sd-route" aria-label="已探索 ' + v.cleared + ' / 9 间房">';
-    for (var i = 0; i < 9; i++) {
-      h += '<span class="sd-step' + (i < v.cleared ? ' done' : i === v.cleared ? ' current' : '') +
-        (i === 3 || i === 6 ? ' sd-step-floor' : '') + '" aria-hidden="true"></span>';
-    }
-    h += '<span class="sd-route-end" aria-hidden="true">♜</span><small>' + (v.cleared === 9 ? '塔顶' : '房间 ' + v.room + ' / 3') + '</small></div>';
-    h += '<div class="sb-row sb-me"><span class="sb-who">生命</span>' + spireHpBar(v.hp, v.maxHp) + '</div>';
-    h += '<div class="sd-resources"><span>口粮 <b>' + v.food + '</b></span><span>金币 <b>' + v.gold +
-      '</b></span><span>武器 <b>+' + v.weapon + '</b></span><span>护甲 <b>' + v.armor + '</b></span><span>药水 <b>' + v.potions + '</b></span></div>';
-    if (v.relics.length) {
-      h += '<details class="sd-build"' + (v.phase === 'replace' || v.phase === 'upgrade' ? ' open' : '') +
-        '><summary>行囊 ' + v.relics.length + '/3 <span>' + v.relics.map(function (r) { return esc(r.name); }).join(' · ') + '</span></summary>' +
-        v.relics.map(function (r) { return spireRelicCard(r, false); }).join('') + '</details>';
-    }
-    if (v.offers) {
-      h += '<div class="sd-section-title"><strong>' + esc(v.rewardTitle) + '</strong><span>三选一 · 只在本局生效</span></div>' +
-        '<div class="sd-offers">' + v.offers.map(function (r, index) {
-          return '<div class="sd-offer"><span class="sd-offer-number">' + (index + 1) + '</span>' + spireRelicCard(r, false) + '</div>';
-        }).join('') + '</div>';
-    } else if (v.pending) {
-      h += '<div class="sd-section-title"><strong>想带上的新遗物</strong><span>需要腾出一个位置</span></div>' + spireRelicCard(v.pending, false);
-    } else if (v.phase === 'upgrade') {
-      h += '<div class="sd-section-title"><strong>把一次休整留给未来</strong></div><div class="sd-offers">' +
-        v.relics.filter(function (r) { return !r.up; }).map(function (r) { return spireRelicCard(r, true); }).join('') + '</div>';
-    } else if (v.known) {
-      h += '<div class="sd-rooms">' + spireRoomCard(v.known.icon, v.alternative ? '冒险 · 再拿一次奖励' : '明牌 · 看得见的选择', v.known.name, v.known.desc, false) +
-        (v.alternative ? spireRoomCard(v.alternative.icon, '休整 · 回血或强化', v.alternative.name, v.alternative.desc, false) :
-          spireRoomCard('unknown', '暗牌 · 试试运气', '另一扇门', v.room === 1 ? '另一名守卫，胜利后也能选择遗物。' : '也许是补给，也许是危险。推开后必须接受。', true)) + '</div>';
-    } else if (v.foe) {
-      h += '<div class="sd-enemy"><div class="sd-enemy-head"><strong><span aria-hidden="true">' + spireIcon(v.foe.icon) + '</span> ' + esc(v.foe.name) +
-        '</strong><span>第 ' + v.turn + ' 回合</span></div><div class="sb-row sb-foe">' + spireHpBar(v.foe.hp, v.foe.maxHp) +
-        '<span class="sd-enemy-attack">攻击 ' + v.foe.currentAttack + '</span></div>';
-      if (v.foe.burn || v.charge) h += '<div class="sd-effects">' + (v.foe.burn ? '<span>灼烧 ' + v.foe.burn + ' / 回合</span>' : '') +
-        (v.charge ? '<span>下次攻击 +' + v.charge + '</span>' : '') + '</div>';
-      h += '</div>';
-    } else if (v.encounter) {
-      h += '<div class="sd-encounter"><span aria-hidden="true">' + spireIcon(v.encounter.icon) + '</span><div><strong>' + esc(v.encounter.name) + '</strong><p>' + esc(v.encounter.desc) + '</p></div></div>';
-      if (v.encounter.stock) h += '<div class="sd-section-title"><span>陈列遗物 · 8 金币</span></div>' + spireRelicCard(v.encounter.stock, false);
-    } else if (v.phase === 'stairs') {
-      h += '<div class="sd-milestone"><span aria-hidden="true">↟</span><strong>歇一歇，再上一层</strong><p>补足眼前的短板，或为下一战增加筹码。</p></div>';
-    } else if (v.phase === 'boss') {
-      h += '<div class="sd-milestone"><span aria-hidden="true">♜</span><strong>最后一扇门</strong><p>让这一局的搭配，接受最后的考验。</p></div>';
-    } else {
-      h += '<div class="sb-result ' + (v.phase === 'won' ? 'sb-win' : 'sb-lose') + '">' +
-        (v.phase === 'won' ? '✦ 满载而归' : '营火，等你再来') + '</div>';
-      h += '<div class="sd-summary">探索 ' + v.cleared + ' 间房 · 击败 ' + v.elites + ' 名精英 · 带回 ' + (v.phase === 'won' ? v.gold : 0) + ' 金币</div>';
-    }
-    if (v.roll) {
-      h += '<div class="sd-roll"><span>' + esc(v.roll.purpose) + '</span><span class="sd-dice">' + v.roll.values.map(spireDie).join('') + '</span></div>';
-    }
-    if (v.log.length) {
-      h += '<div class="sd-log">' + v.log.slice(-2).map(function (line) { return '<p>' + esc(line) + '</p>'; }).join('');
-      if (v.log.length > 2) h += '<details><summary>查看完整结算 · ' + v.log.length + ' 条</summary>' +
-        v.log.map(function (line) { return '<p>' + esc(line) + '</p>'; }).join('') + '</details>';
-      h += '</div>';
-    }
-    h += '<p class="sb-note">' + esc(v.note) + '</p>';
-    h += '<details class="sd-rules"><summary>路线与玩法小抄<span>种子 ' + v.seed + '</span></summary><p>' + esc(v.rules) + '</p>' +
-      '<p>点下方按钮，或输入按钮前的数字。随时「暂存离开」，下次说「爬塔」继续。每次重开都会清空遗物与成长。</p></details>';
-    return h + '</div>';
-  }
-
-  function spireRender(run) {
-    var snapshot = run;
-    renderQuickReplies(window.Spire.actions(run).map(function (a, index) {
-      var utility = a.id === 'potion' || a.id === 'quit' || a.id === 'back';
-      var shortDesc = a.desc;
-      if (a.id.indexOf('take:') === 0) shortDesc = a.desc.split(' · ')[0] + ' · 放入行囊';
-      if (a.id.indexOf('upgrade:') === 0 && !a.disabled) shortDesc = '强化效果见上方';
-      return {
-        label: (index + 1) + ' ' + a.label,
-        cls: 'spire-action' + (utility ? ' sa-utility' : ' sa-choice'),
-        disabled: a.disabled || !spireReady,
-        html: '<span class="sa-title"><small>' + (index + 1) + '</small><b>' + esc(a.name) + '</b></span>' +
-          (shortDesc ? '<span class="sa-desc">' + esc(shortDesc) + '</span>' : ''),
-        action: function () { if (spire === snapshot) spireAct(a.id); }
-      };
-    }));
-  }
-
-  function spirePanel(run) {
-    return { html: spireBoard(run), instant: true, onShown: function () {
-      if (spire === run) {
-        spireReady = true;
-        spireRender(run);
-        // 按钮高度变化后重新定位；面板高于消息区时优先露出标题和资源。
-        var panel = $msgs.lastElementChild;
-        $msgs.scrollTop += panel.getBoundingClientRect().top - $msgs.getBoundingClientRect().top - 8;
-      }
-    } };
-  }
-
-  function spireAct(id) {
-    if (!spire || !spireReady || !window.Spire) return;
-    var res = window.Spire.act(spire, id);
-    if (res.invalid) {
-      botSay([{ html: '这个行动暂时不可用，看看口粮、金币或生命是否满足条件。', instant: true }]);
-      return;
-    }
-    if (res.quit) {
-      spire = null;
-      spireReady = false;
-      try { localStorage.setItem(SPIRE_KEY, JSON.stringify(res.run)); } catch (e) {}
-      renderQuickReplies();
-      botSay(res.log);
-      return;
-    }
-    spire = res.run;
-    spireReady = false;
-    spireSave();
-    spireRender(spire);
-    botSay([spirePanel(spire)]);
-  }
-
-  function spireBegin(seed) {
-    spire = window.Spire.newRun(seed);
-    spireReady = false;
-    spireSave();
-    spireRender(spire);
-    return [
-      '这次从零搭一套自己的打法。遗物只能带三件：先拿能过关的，还是留位置等组合？每层都有战斗奖励，末尾可选精英或营火。先挑一件带上，点数字按钮即可行动。',
-      spirePanel(spire)
-    ];
-  }
-
-  function spireResume(saved) {
-    spire = saved;
-    spireReady = false;
-    spireSave();
-    spireRender(spire);
-    botSay([{ html: '灯还亮着，接着走。', instant: true }, spirePanel(spire)]);
-  }
-
-  function startSpire() {
-    if (!window.Spire) return ['爬塔模块没加载出来，刷新试试？'];
-    if (spire && !spireFinished(spire)) {
-      spireRender(spire);
-      return ['还在地牢里呢，点下面的按钮继续。想歇歇就「暂存离开」。'];
-    }
-    spire = null;
-    var saved = spireLoad();
-    if (saved && !spireFinished(saved)) {
-      renderQuickReplies([
-        { label: '继续这局', cls: 'spire-action', action: function () { spireResume(saved); } },
-        { label: '重新开一局', cls: 'spire-action', action: function () { botSay(spireBegin()); } },
-        { label: '先聊聊', action: function () { renderQuickReplies(); } }
-      ]);
-      return ['上次停在第 ' + saved.floor + ' 层，生命 ' + saved.hp + '/' + saved.maxHp +
-        '，口粮 ' + saved.food + '，金币 ' + saved.gold + '。继续这局，还是重新出发？'];
-    }
-    var legacy = null;
-    try { legacy = JSON.parse(localStorage.getItem('homepage.spire.v2') || localStorage.getItem('homepage.spire.v1')); } catch (e) {}
-    var opening = spireBegin();
-    if (!saved && legacy && !spireFinished(legacy)) {
-      opening.unshift('这次加入了遗物构筑与精英路线。旧版存档已保留，新规则需要从头开始，这局会单独保存。');
-    }
-    return opening;
-  }
-
   // ---- 私信小纸条：访客写留言，直接进站主邮箱 ----
   function startNote() {
     if (!window.Note) return ['小纸条模块没加载出来，刷新试试？'];
@@ -695,8 +462,6 @@
         return ['这是我的“名片”，随时来撩：', { html: contactCard() }];
       case 'liuyao':
         return startLiuyao();
-      case 'spire':
-        return startSpire();
       case 'note':
         return startNote();
       case 'bainian':
@@ -742,14 +507,6 @@
       else liuyaoToss();
       return;
     }
-    // 地牢进行中：数字与行动名称接管输入，避免闲聊冲掉游戏按钮
-    if (spire) {
-      if (/^(不玩了|退出|放弃|quit|stop)$/i.test(text)) { spireAct('quit'); return; }
-      var spireMove = window.Spire ? window.Spire.matchText(spire, text) : null;
-      if (spireMove) { spireAct(spireMove); return; }
-      botSay(['还在地牢里。点下方按钮，或输入按钮前的数字，也可以说「攻击」「强攻」「防守」「喝药」。输入「不玩了」会暂存离开。']);
-      return;
-    }
     // 任何输入都先悄悄试一次口令；命中则原地切到隐藏主题，未命中走正常路由
     tryUnlock(text).then(function (ok) {
       if (!ok) { botSay(route(text)); return; }
@@ -774,19 +531,11 @@
 
   function renderQuickReplies(items) {
     $quick.innerHTML = '';
-    var inSpire = !!(spire && items);
-    $quick.classList.toggle('spire-controls', inSpire);
-    $quick.closest('.chat-window').classList.toggle('spire-active', inSpire);
-    if (inSpire) $quick.dataset.spirePhase = spire.phase;
-    else delete $quick.dataset.spirePhase;
     (items && items.length ? items : theme.quickReplies.concat(noteEntry())).forEach(function (q) {
       var btn = document.createElement('button');
       btn.type = 'button';
-      btn.disabled = !!q.disabled;
-      // label 同时作为读屏名称和点击后的回显；禁用动作也使用原生 disabled。
-      if (q.html) btn.innerHTML = q.html; else btn.textContent = q.label;
+      btn.textContent = q.label;
       btn.setAttribute('aria-label', q.label);
-      if (q.cls) btn.className = q.cls;
       btn.addEventListener('click', function () {
         addMsg('user', esc(q.label));
         if (q.action) { q.action(); return; }
@@ -808,11 +557,6 @@
     localStorage.removeItem(STORE_KEY);
     $msgs.innerHTML = '';
     greet(false);
-    if (spire) {
-      spireReady = false;
-      spireRender(spire);
-      botSay([spirePanel(spire)]);
-    }
   });
 
   // ---- 开场 ----
@@ -839,8 +583,7 @@
     theme = t;
     ThemeEngine.apply(t);
     applyPersona();
-    if (spire) spireRender(spire);
-    else if (liuyao) renderQuickReplies(liuyaoReplies());
+    if (liuyao) renderQuickReplies(liuyaoReplies());
     else renderQuickReplies();
     syncParticles();
     if (window.AmbientAudio) window.AmbientAudio.setTheme(theme);
@@ -874,16 +617,13 @@
     var history = loadHistory();
     if (history.length) {
       history.forEach(function (m) {
+        // 跳过旧版已停用的游戏面板，不改写访客的聊天记录。
+        if (m.side === 'bot' && /^<div class="sb sd"/.test(m.html)) return;
         addMsg(m.side, m.html, { restore: true, ts: m.ts });
       });
       greet(true);
     } else {
       greet(false);
-    }
-    // 有没走完的地牢就提一句；入口不占常驻快捷回复
-    var savedRun = spireLoad();
-    if (savedRun && !spireFinished(savedRun)) {
-      botSay(['（对了，上次那局爬塔还停在第 ' + savedRun.floor + ' 层，说「爬塔」就能接着走。）']);
     }
     scheduleThemeRefresh();
 
