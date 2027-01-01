@@ -1,4 +1,4 @@
-/* 默认 Bing 每日壁纸，元旦优先江景。手动选择的每日更新和固定图片始终优先。
+/* 默认 Bing 每日壁纸，元旦和春节优先节日场景。手动选择的每日更新和固定图片始终优先。
  * 用 Blob URL 复用已下载的图片，避免随机接口在预览、应用时返回不同图片。
  */
 (function () {
@@ -19,6 +19,7 @@
   var dailyButton = document.getElementById('bing-daily');
   var daily = false;
   var defaultDaily = false;
+  var festivalScenes = { 'new-year': '江上花火', 'spring-festival': '万家灯火' };
   var sceneKey = 'homepage.scene.v1';
   var badge = document.getElementById('bing-active');
   var selectionStatus = document.getElementById('theme-selection-status');
@@ -189,7 +190,7 @@
       if (!/^image\//i.test(blob.type) || !blob.size) throw new Error('Invalid image response');
       url = URL.createObjectURL(blob);
       var image = await decodeImage(url, controller.signal);
-      if (asDaily && (selectionVersion !== version || (byDefault && window.__theme.id === 'new-year'))) return;
+      if (asDaily && (selectionVersion !== version || (byDefault && festivalScenes[window.__theme.id]))) return;
       var previous = candidate;
       candidate = url;
       candidateBlob = blob;
@@ -246,8 +247,9 @@
 
   dailyButton.addEventListener('click', function () { randomPreview(true); });
   document.addEventListener('themechange', function (event) {
-    // 跨过 12 月 31 日零点时，只撤下系统默认加载的每日图。
-    if (!daily || !defaultDaily || event.detail.id !== 'new-year') return;
+    // 跨入节日时，只撤下系统默认加载的每日图。
+    var scene = festivalScenes[event.detail.id];
+    if (!daily || !defaultDaily || !scene) return;
     daily = false;
     var previous = applied;
     applied = null;
@@ -255,7 +257,7 @@
     root.style.removeProperty('--bing-wallpaper');
     delete root.dataset.bingWallpaper;
     memoryHint.textContent = '会记住已应用的壁纸';
-    status.textContent = '元旦期间展示江上花火';
+    status.textContent = event.detail.label + '期间展示' + scene;
     notifyChange();
   });
   randomButton.addEventListener('click', function () { randomPreview(false); });
@@ -294,7 +296,7 @@
     try { choice = localStorage.getItem(sceneKey); } catch (e) {}
     if (choice && choice !== 'bing-daily') return;
     await restoreSaved();
-    if (!applied && !restoreCancelled && (choice || window.__theme.id !== 'new-year')) {
+    if (!applied && !restoreCancelled && (choice || !festivalScenes[window.__theme.id])) {
       await randomPreview(true, !choice);
     }
   }

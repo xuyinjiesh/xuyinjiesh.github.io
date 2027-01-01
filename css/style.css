@@ -618,48 +618,143 @@ html[data-theme="new-year"] .chat-window {
   box-shadow: inset 0 1px 0 #fff3d412, 0 20px 72px #02071c52;
 }
 html[data-theme="new-year"] :is(.site-topbar, .site-footer) { text-shadow: 0 1px 6px #040d29; }
-.site-footer:has(.firework-palette:not([hidden])) { min-height: clamp(74px, 11dvh, 108px); }
-.firework-palette:not([hidden]) + span { display: none; }
-.firework-palette {
+
+/* 春节 · 万家灯火。左侧保留灯笼与团圆饭，题字落在檐下远山上。 */
+.spring-greeting { display: none; }
+html[data-theme="spring-festival"]:not([data-bing-wallpaper]) {
+  --muted: #f3dacc; --hairline: #ffe1ae30;
+}
+html[data-theme="spring-festival"]:not([data-bing-wallpaper]) .bg-wallpaper { background-position: left center; }
+html[data-theme="spring-festival"][data-wallpaper]:not([data-bing-wallpaper]) .bg-gradient {
+  background: linear-gradient(#130e23a6, transparent 18%, transparent 82%, #1d0a1ac9);
+  animation: none;
+}
+html[data-theme="spring-festival"]:not([data-bing-wallpaper]) .welcome-panel > :not(.spring-greeting) { display: none; }
+html[data-theme="spring-festival"]:not([data-bing-wallpaper]) .spring-greeting {
+  position: absolute; left: calc(max(22vw, 39dvh) - max(0px, 50vw - 800px)); top: 37dvh;
+  display: flex; flex-direction: row-reverse; gap: clamp(8px, 1vw, 18px);
+  color: #fff0c5; text-shadow: 0 2px 10px #28152e, 0 0 22px #2d1127;
+}
+.spring-greeting h1 {
+  margin: 0; writing-mode: vertical-rl; letter-spacing: .12em;
+  font: 400 clamp(28px, min(3.7vw, 5.5dvh), 64px)/1.12 'Kaiti SC', KaiTi, var(--serif);
+}
+.spring-greeting div {
+  display: flex; align-items: center; justify-content: end; gap: 13px; padding: 0 0 6px; white-space: nowrap;
+  writing-mode: vertical-rl; font: clamp(13px, 1.15vw, 21px) var(--serif); letter-spacing: .19em;
+}
+.spring-greeting b {
+  border: 1px solid #ffb796; border-radius: 4px; background: #b62b1b; box-shadow: inset 0 0 0 2px #97141a;
+  font-weight: 400; font-size: .85em; color: #fff3d1; padding: .36em .22em; text-shadow: none;
+}
+html[data-theme="spring-festival"] .chat-window {
+  background: linear-gradient(155deg, #361a29ce, #201929bd 58%, #391a21be);
+  border-color: #ffcf9457; box-shadow: inset 0 1px 0 #ffefd40d, 0 22px 75px #1c081d59;
+}
+html[data-theme="spring-festival"] :is(.site-topbar, .site-footer) { text-shadow: 0 1px 7px #210f23; }
+@media (max-width: 760px) {
+  html[data-theme="spring-festival"]:not([data-bing-wallpaper]) .spring-greeting {
+    left: max(24vw, calc(var(--scene-height) * .415)); top: max(60px, calc(var(--scene-height) * .36)); gap: 5px;
+  }
+  .spring-greeting h1 { font-size: clamp(16px, calc(var(--scene-height) * .078), 30px); }
+  .spring-greeting div { font-size: 11px; gap: 6px; }
+}
+@media (max-width: 760px) and (max-height: 625px) {
+  .spring-greeting div { font-size: 10px; }
+  .spring-greeting b { display: none; }
+}
+@media (max-width: 760px), (max-aspect-ratio: 5/4) and (max-height: 960px) {
+  html:is([data-theme="spring-festival"], [data-theme="little-new-year"], [data-theme="lantern-festival"]) .messages {
+    padding: 9px 12px 5px; gap: 6px;
+  }
+  html:is([data-theme="spring-festival"], [data-theme="little-new-year"], [data-theme="lantern-festival"]) .msg {
+    max-width: 95%;
+  }
+  html:is([data-theme="spring-festival"], [data-theme="little-new-year"], [data-theme="lantern-festival"]) .bubble {
+    padding: 7px 12px;
+  }
+}
+/* 竖屏平板的聊天框下移，以免遮住门外的山城。 */
+@media (min-width: 761px) and (max-aspect-ratio: 5/4) {
+  html[data-theme="spring-festival"]:not([data-bing-wallpaper]) {
+    --scene-height: min(54dvh, 100dvh - 394px, 78vw);
+  }
+  html[data-theme="spring-festival"]:not([data-bing-wallpaper]) .bg-wallpaper {
+    height: var(--scene-height); mask-image: linear-gradient(black 85%, transparent);
+  }
+  html[data-theme="spring-festival"]:not([data-bing-wallpaper]) .site-topbar { min-height: 70px; }
+  html[data-theme="spring-festival"]:not([data-bing-wallpaper]) .app-shell {
+    display: flex; flex-direction: column; gap: 0; width: min(100%, 740px);
+  }
+  html[data-theme="spring-festival"]:not([data-bing-wallpaper]) .welcome-panel {
+    height: calc(var(--scene-height) * .91 - 70px); flex-shrink: 0;
+  }
+  html[data-theme="spring-festival"]:not([data-bing-wallpaper]) .spring-greeting {
+    left: calc(max(25vw, var(--scene-height) * .42) - max(0px, 50vw - 800px)); top: calc(var(--scene-height) * .34);
+  }
+  .spring-greeting h1 { font-size: min(4.8vw, calc(var(--scene-height) * .096)); }
+  .spring-greeting div { font-size: clamp(10px, calc(var(--scene-height) * .044), 18px); gap: 7px; }
+  html[data-theme="spring-festival"]:not([data-bing-wallpaper]) .chat-window { flex: 1; }
+  html[data-theme="spring-festival"] .conversation-heading { display: none; }
+  html[data-theme="spring-festival"] .chat-header { flex-wrap: nowrap; }
+  html[data-theme="spring-festival"] .header-controls { flex-basis: auto; margin: 0; }
+}
+@media (min-width: 761px) and (max-aspect-ratio: 5/4) and (max-height: 960px) {
+  html[data-theme="spring-festival"] .chat-header { padding-block: 10px; }
+  html[data-theme="spring-festival"] .quick-replies { padding-block: 6px 2px; }
+  html[data-theme="spring-festival"] .composer-note { padding-block: 2px 8px; }
+}
+
+/* 烟花和花灯共用底部的选型按钮。 */
+.site-footer:has(.effect-palette:not([hidden])) { min-height: clamp(74px, 11dvh, 108px); }
+.effect-palette:not([hidden]) ~ span:first-of-type { display: none; }
+.effect-palette {
   display: flex; align-items: center; gap: 2px; padding: 5px; color: #ffebca;
   background: color-mix(in srgb, var(--bg-2) 72%, transparent); border: 1px solid #e7d9bd4a; border-radius: 18px;
   backdrop-filter: blur(16px); -webkit-backdrop-filter: blur(16px); box-shadow: 0 5px 24px #040d2936;
 }
-.firework-palette > span { margin: 0 7px 0 14px; padding-right: 16px; border-right: 1px solid #f3d6ae42; font: 15px/26px var(--serif); letter-spacing: .12em; }
-.firework-palette button {
+.effect-palette > span { margin: 0 7px 0 14px; padding-right: 16px; border-right: 1px solid #f3d6ae42; font: 15px/26px var(--serif); letter-spacing: .12em; }
+.effect-palette button {
   display: grid; justify-items: center; gap: 3px; width: clamp(46px, 4.2vw, 60px);
   padding: 5px 0; border: 0; border-radius: 12px; background: transparent;
   cursor: pointer; color: var(--text); font-size: .68rem; letter-spacing: .08em;
   transition: background .2s, transform .2s;
 }
-.firework-palette svg { width: 24px; height: 24px; fill: none; stroke: var(--spark); stroke-linecap: round; stroke-width: 1.65; filter: drop-shadow(0 0 5px var(--spark)); }
+.effect-palette svg { width: 24px; height: 24px; fill: none; stroke: var(--spark); stroke-linecap: round; stroke-width: 1.65; filter: drop-shadow(0 0 5px var(--spark)); }
+.lantern-palette { background: #2e1421cf; border-color: #ffcf8366; }
+.lantern-palette button { gap: 1px; padding: 3px 0; }
+.lantern-palette canvas { width: 34px; height: 34px; filter: drop-shadow(0 0 6px #ff8d3161); }
+.lantern-palette [data-lit] {
+  background: linear-gradient(#ffae461c, #fc763438); color: #ffdc92;
+  box-shadow: inset 0 0 0 1px #ffbe7559;
+}
 [data-shell="willow"] { --spark: #ffce77; }
 [data-shell="peony"] { --spark: #ff957b; }
 [data-shell="ring"] { --spark: #75ece3; }
 [data-shell="heart"] { --spark: #ff8bb9; }
 [data-shell="bouquet"] { --spark: #bea7ff; }
 @media (hover: hover) {
-  .firework-palette button:hover { background: #fff1d21a; transform: translateY(-2px); }
+  .effect-palette button:hover { background: #fff1d21a; transform: translateY(-2px); }
 }
-.firework-palette button:active { transform: scale(.91); background: #fff1d230; }
+.effect-palette button:active { transform: scale(.91); background: #fff1d230; }
 @media (min-width: 761px) {
-  html[data-theme="new-year"]:not([data-bing-wallpaper]) .app-shell {
+  html:is([data-theme="new-year"], [data-theme="spring-festival"]):not([data-bing-wallpaper]) .app-shell {
     grid-template-columns: 1fr min(49%, 570px); gap: 0;
   }
-  .site-content:has(.firework-palette:not([hidden])) .app-shell { grid-template-rows: minmax(0, 1fr); }
-  .site-content:has(.firework-palette:not([hidden])) .chat-window { max-height: 100%; }
+  .site-content:has(.effect-palette:not([hidden])) .app-shell { grid-template-rows: minmax(0, 1fr); }
+  .site-content:has(.effect-palette:not([hidden])) .chat-window { max-height: 100%; }
 }
 @media (max-width: 760px) {
-  html[data-theme="new-year"]:not([data-bing-wallpaper]) {
-    --river-height: clamp(175px, min(42dvh, 100dvh - 404px), 500px);
+  html:is([data-theme="new-year"], [data-theme="spring-festival"]):not([data-bing-wallpaper]) {
+    --scene-height: clamp(175px, min(42dvh, 100dvh - 404px), 500px);
   }
-  html[data-theme="new-year"]:not([data-bing-wallpaper]) .bg-wallpaper {
-    height: var(--river-height);
+  html:is([data-theme="new-year"], [data-theme="spring-festival"]):not([data-bing-wallpaper]) .bg-wallpaper {
+    height: var(--scene-height);
     mask-image: linear-gradient(black 84%, transparent);
   }
-  html[data-theme="new-year"]:not([data-bing-wallpaper]) .site-topbar { min-height: 58px; }
-  html[data-theme="new-year"]:not([data-bing-wallpaper]) .welcome-panel {
-    display: block; padding: 0; height: calc(var(--river-height) * .91 - 58px);
+  html:is([data-theme="new-year"], [data-theme="spring-festival"]):not([data-bing-wallpaper]) .site-topbar { min-height: 58px; }
+  html:is([data-theme="new-year"], [data-theme="spring-festival"]):not([data-bing-wallpaper]) .welcome-panel {
+    display: block; padding: 0; height: calc(var(--scene-height) * .91 - 58px);
   }
   html[data-theme="new-year"]:not([data-bing-wallpaper]) .river-greeting {
     top: 63px; left: 18%; gap: 5px;
@@ -667,20 +762,22 @@ html[data-theme="new-year"] :is(.site-topbar, .site-footer) { text-shadow: 0 1px
   .river-greeting h1 { font-size: clamp(17px, 2.65dvh, 24px); }
   .river-greeting b { font-size: 10px; }
   .river-greeting time { font-size: 10px; }
-  .river-greeting span::after, .firework-palette:not([hidden]) ~ span { display: none; }
-  .site-footer:has(.firework-palette:not([hidden])) {
+  .river-greeting span::after, .effect-palette:not([hidden]) ~ span { display: none; }
+  .site-footer:has(.effect-palette:not([hidden])) {
     justify-content: center; min-height: calc(66px + env(safe-area-inset-bottom));
   }
-  .firework-palette { background: transparent; border: none; padding: 0; width: min(100%, 396px); box-shadow: none; }
-  .firework-palette button { flex: 1; }
-  .firework-palette > span { font-size: 13px; margin: 0 4px; padding-right: 10px; }
-  html:is([data-theme="national-day"], [data-theme="birthday"], [data-theme="new-year"][data-bing-wallpaper])[data-motion="full"] .welcome-panel {
+  .effect-palette { background: transparent; border: none; padding: 0; width: min(100%, 396px); box-shadow: none; }
+  .effect-palette button { flex: 1; }
+  .effect-palette > span { font-size: 13px; margin: 0 4px; padding-right: 10px; }
+  html:is([data-theme="little-new-year"], [data-theme="lantern-festival"]) .conversation-heading { display: none; }
+  html:has(.effect-palette:not([hidden])):not([data-theme="new-year"], [data-theme="spring-festival"]) .welcome-panel,
+  html[data-bing-wallpaper]:has(.effect-palette:not([hidden])) .welcome-panel {
     padding-top: clamp(16px, calc(35dvh - 145px), 102px);
   }
-  html[data-theme="new-year"] .conversation-heading { display: none; }
+  html:is([data-theme="new-year"], [data-theme="spring-festival"]) .conversation-heading { display: none; }
   html[data-theme="new-year"] .messages { padding-block: 14px 6px; }
-  html[data-theme="new-year"] .quick-replies { gap: 4px; padding: 6px 10px; }
-  html[data-theme="new-year"] .quick-replies button { padding: 8px 7px; }
+  html:is([data-theme="new-year"], [data-theme="spring-festival"]) .quick-replies { gap: 4px; padding: 6px 10px; }
+  html:is([data-theme="new-year"], [data-theme="spring-festival"]) .quick-replies button { padding: 8px 7px; }
 }
 @media (min-width: 761px) and (min-aspect-ratio: 2/1) {
   html[data-theme="new-year"]:not([data-bing-wallpaper]) .river-greeting {
@@ -693,30 +790,30 @@ html[data-theme="new-year"] :is(.site-topbar, .site-footer) { text-shadow: 0 1px
   html[data-theme="new-year"]:not([data-bing-wallpaper]) .river-greeting { display: none; }
 }
 @media (max-width: 760px) and (max-height: 500px) {
-  html[data-theme="new-year"]:not([data-bing-wallpaper]) { --river-height: 100dvh; }
-  html[data-theme="new-year"]:not([data-bing-wallpaper]) .welcome-panel { display: none; }
+  html:is([data-theme="new-year"], [data-theme="spring-festival"]):not([data-bing-wallpaper]) { --scene-height: 100dvh; }
+  html:is([data-theme="new-year"], [data-theme="spring-festival"]):not([data-bing-wallpaper]) .welcome-panel { display: none; }
 }
-/* 手机横屏时收起题字，把燃放按钮留在左侧江面下方。 */
+/* 手机横屏时收起题字，把互动按钮留在左下方。 */
 @media (min-width: 540px) and (max-height: 500px) {
-  html[data-theme="new-year"]:not([data-bing-wallpaper]) .site-content { padding: 0 12px 10px; }
-  html[data-theme="new-year"]:not([data-bing-wallpaper]) .site-topbar { min-height: 52px; }
-  html[data-theme="new-year"]:not([data-bing-wallpaper]) .app-shell { display: flex; flex-direction: row; justify-content: end; }
-  html[data-theme="new-year"]:not([data-bing-wallpaper]) .welcome-panel { display: none; }
-  html[data-theme="new-year"]:not([data-bing-wallpaper]) .chat-window {
+  html:is([data-theme="new-year"], [data-theme="spring-festival"]):not([data-bing-wallpaper]) .site-content { padding: 0 12px 10px; }
+  html:is([data-theme="new-year"], [data-theme="spring-festival"]):not([data-bing-wallpaper]) .site-topbar { min-height: 52px; }
+  html:is([data-theme="new-year"], [data-theme="spring-festival"]):not([data-bing-wallpaper]) .app-shell { display: flex; flex-direction: row; justify-content: end; }
+  html:is([data-theme="new-year"], [data-theme="spring-festival"]):not([data-bing-wallpaper]) .welcome-panel { display: none; }
+  html:is([data-theme="new-year"], [data-theme="spring-festival"]):not([data-bing-wallpaper]) .chat-window {
     flex: 0 0 clamp(300px, 53%, 490px); height: 100%; border-radius: 16px;
   }
-  html[data-theme="new-year"] .chat-header { flex-wrap: nowrap; padding: 9px; }
-  html[data-theme="new-year"] .header-controls { max-width: 145px; flex-basis: auto; justify-content: end; margin: 0; }
-  html[data-theme="new-year"] :is(.conversation-heading, .composer-note) { display: none; }
-  html[data-theme="new-year"] .quick-replies { flex-wrap: nowrap; overflow-x: auto; padding: 6px 10px; }
-  html[data-theme="new-year"] .quick-replies button { padding: 7px; white-space: nowrap; }
-  html[data-theme="new-year"] .composer { padding: 4px 10px 8px; }
-  html[data-theme="new-year"]:not([data-bing-wallpaper]) .site-footer {
+  html:is([data-theme="new-year"], [data-theme="spring-festival"]) .chat-header { flex-wrap: nowrap; padding: 9px; }
+  html:is([data-theme="new-year"], [data-theme="spring-festival"]) .header-controls { max-width: 145px; flex-basis: auto; justify-content: end; margin: 0; }
+  html:is([data-theme="new-year"], [data-theme="spring-festival"]) :is(.conversation-heading, .composer-note) { display: none; }
+  html:is([data-theme="new-year"], [data-theme="spring-festival"]) .quick-replies { flex-wrap: nowrap; overflow-x: auto; padding: 6px 10px; }
+  html:is([data-theme="new-year"], [data-theme="spring-festival"]) .quick-replies button { padding: 7px; white-space: nowrap; }
+  html:is([data-theme="new-year"], [data-theme="spring-festival"]) .composer { padding: 4px 10px 8px; }
+  html:is([data-theme="new-year"], [data-theme="spring-festival"]):not([data-bing-wallpaper]) .site-footer {
     position: absolute; bottom: 5px; left: 8px; display: flex; min-height: 0; width: min(39%, 400px);
   }
-  html[data-theme="new-year"] .firework-palette { width: 100%; padding: 2px; background: #071530bb; }
-  html[data-theme="new-year"] .firework-palette button { flex: 1; padding: 4px 0; }
-  html[data-theme="new-year"] :is(.site-footer > span, .firework-palette > span) { display: none; }
+  html:is([data-theme="new-year"], [data-theme="spring-festival"]) .effect-palette { width: 100%; padding: 2px; background: color-mix(in srgb, var(--bg-2) 78%, transparent); }
+  html:is([data-theme="new-year"], [data-theme="spring-festival"]) .effect-palette button { flex: 1; padding: 4px 0; }
+  html:is([data-theme="new-year"], [data-theme="spring-festival"]) :is(.site-footer > span, .effect-palette > span) { display: none; }
 }
 
 /* ---- 私信小纸条：气泡里的小表单 ---- */

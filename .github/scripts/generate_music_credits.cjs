@@ -55,6 +55,12 @@ Kevin MacLeod 曲目的署名格式为："曲名" Kevin MacLeod (incompetech.com
 \`fireworks-lift.wav\` 跟随升空过程，\`fireworks-1.wav\` 至 \`fireworks-5.wav\` 依次对应牡丹、金柳、星环、心愿和花雨。
 源素材位于 \`.github/audio-sources/\`，用 \`.github/scripts/generate_fireworks.py\` 和 NumPy 生成播放文件。
 
+### 花灯 · 万家灯火
+
+铜铃、玉佩、水滴、细铃和纸张声由 OpenAI Sound 生成。分段剪辑、调速、叠加并添加短回声后，导出为 24 kHz 单声道 WAV。
+福灯、宫灯、锦鲤、莲花、孔明灯分别使用 \`lantern-{fu,palace,carp,lotus,sky}.wav\` 中的对应文件。
+用 \`.github/scripts/generate_lanterns.py\` 和 NumPy 从 \`.github/audio-sources/lanterns.wav\` 重新生成。
+
 ## 许可说明与维护
 
 [CC BY 4.0](https://creativecommons.org/licenses/by/4.0/) 和 [CC BY 3.0](https://creativecommons.org/licenses/by/3.0/)

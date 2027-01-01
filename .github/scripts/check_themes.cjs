@@ -33,6 +33,8 @@ const at = value => new Date(value + 'T12:00:00');
 // Known lunar dates include the year with a leap sixth month (2025),
 // pre-festival spans across New Year's Eve, and a lunar festival in January.
 const dates = {
+  '2027-02-05': 'spring-festival', '2027-02-06': 'spring-festival', '2027-02-07': 'spring-festival',
+  '2027-02-08': 'spring-festival', '2027-02-20': 'lantern-festival',
   '2025-01-28': 'spring-festival', '2026-02-17': 'spring-festival',
   '2026-03-03': 'lantern-festival', '2025-05-31': 'dragon-boat',
   '2026-06-19': 'dragon-boat', '2025-08-29': 'qixi', '2026-08-19': 'qixi',
@@ -48,6 +50,10 @@ for (const [date, expected] of Object.entries(dates)) assert.equal(engine.resolv
 assert.equal(engine.resolve(new Date(2026, 5, 15, 2)).id, 'night');
 assert.equal(engine.resolve(at('2026-06-15')).id, 'summer');
 assert.equal(engine.resolve(at('2027-01-01')).wallpaper, 'assets/wallpapers/new-year.webp');
+assert.equal(engine.resolve(at('2027-02-05')).wallpaper, 'assets/wallpapers/spring-festival.webp');
+assert.equal(engine.resolve(at('2027-02-05')).dayOffset, -1);
+assert.equal(engine.resolve(at('2027-02-08')).dayOffset, 2);
+assert.notEqual(engine.resolve(at('2027-02-09')).id, 'spring-festival');
 const winter = hour => new Date(2026, 11, 29, hour);
 assert.equal(engine.resolve(winter(18)).id, 'winter');
 assert.equal(engine.resolve(winter(19)).id, 'hearth-snow');
@@ -88,5 +94,6 @@ assert.equal(properties.get('--wallpaper'), 'url("https://example.com/personal-s
 
 const fallback = environment({ DateTimeFormat: function () { throw Error('unsupported calendar'); } });
 assert.equal(fallback.engine.resolve(at('2026-02-17')).id, 'spring-festival');
+assert.equal(fallback.engine.resolve(at('2027-02-20')).id, 'lantern-festival');
 assert.ok(fallback.engine.resolve(at('2040-06-15')));
 console.log(`Passed ${Object.keys(dates).length} calendar anchors, ${publicThemes.length} public themes, hearth variants, wallpaper race, subdirectory URLs, and calendar fallback.`);

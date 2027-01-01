@@ -9,7 +9,7 @@
   var rafId = null;
   var onResize = null;
   var onClick = null;
-  var fireworks = null;
+  var show = null;
 
   function clickEffect(theme, type) {
     if (theme.motif === 'hearth') {
@@ -204,22 +204,6 @@
         ctx.lineTo(0, -0.6); ctx.lineTo(0.22, -0.85);
         ctx.bezierCurveTo(0.95, -1, 1.2, 0.2, 0, 1); ctx.fill();
         break;
-      case 'lanterns':
-        var glow = ctx.createRadialGradient(0, 0, 0.2, 0, 0, 1.8);
-        glow.addColorStop(0, 'rgba(255,192,93,.35)');
-        glow.addColorStop(1, 'rgba(255,160,65,0)');
-        ctx.fillStyle = glow; ctx.beginPath(); ctx.arc(0, 0, 1.8, 0, Math.PI * 2); ctx.fill();
-        ctx.fillStyle = p.color;
-        ctx.beginPath(); ctx.ellipse(0, 0, 0.78, 0.95, 0, 0, Math.PI * 2); ctx.fill();
-        ctx.strokeStyle = '#ffd58a'; ctx.lineWidth = 0.055;
-        ctx.beginPath(); ctx.ellipse(0, 0, 0.35, 0.9, 0, 0, Math.PI * 2);
-        ctx.moveTo(-0.75, 0); ctx.lineTo(0.75, 0); ctx.stroke();
-        ctx.fillStyle = '#f8cd7a';
-        ctx.fillRect(-0.3, -0.98, 0.6, 0.14); ctx.fillRect(-0.3, 0.84, 0.6, 0.14);
-        ctx.beginPath(); ctx.moveTo(0, -0.98); ctx.lineTo(0, -1.3);
-        ctx.moveTo(0, 0.98); ctx.lineTo(0, 1.48); ctx.stroke();
-        ctx.fillRect(-0.09, 1.3, 0.18, 0.35);
-        break;
       case 'glints':
         ctx.globalAlpha *= .55 + .45 * Math.cos(p.age * 5 + p.phase);
         glint(ctx);
@@ -290,12 +274,13 @@
       var W, H, dpr;
       var ps = [];
       var type = config.type;
-      var density = type === 'none' || type === 'fireworks' ? 0 : (config.density || 20);
       var effect = clickEffect(theme, type);
       var clicks = [];
       var lastClick = -Infinity;
       var lastFrame = performance.now();
-      if (type === 'fireworks') fireworks = window.Fireworks.create(ctx, theme);
+      if (type === 'fireworks') show = window.Fireworks.create(ctx, theme);
+      if (type === 'lanterns') show = window.Lanterns.create(ctx, theme);
+      var density = type === 'none' || show ? 0 : (config.density || 20);
 
       function resize() {
         dpr = Math.min(window.devicePixelRatio || 1, 2);
@@ -303,7 +288,7 @@
         canvas.width = W * dpr; canvas.height = H * dpr;
         canvas.style.width = W + 'px'; canvas.style.height = H + 'px';
         ctx.setTransform(dpr, 0, 0, dpr, 0, 0);
-        if (fireworks) fireworks.resize(W, H);
+        if (show) show.resize(W, H);
       }
       resize();
       onResize = resize;
@@ -314,15 +299,15 @@
         if (e.defaultPrevented || e.button !== 0 || e.detail === 0 ||
             document.documentElement.hasAttribute('data-loading') || document.querySelector('dialog[open]')) return;
         if (!e.target || !e.target.closest || e.target.closest(
-          '.chat-window, .firework-palette, button, a, input, textarea, select, label, dialog, [role="button"], [role="dialog"], [contenteditable]:not([contenteditable="false"])'
+          '.chat-window, .effect-palette, button, a, input, textarea, select, label, dialog, [role="button"], [role="dialog"], [contenteditable]:not([contenteditable="false"])'
         )) return;
         var selection = window.getSelection();
         if (selection && !selection.isCollapsed) return;
         var now = performance.now();
         if (now - lastClick < 180) return;
         lastClick = now;
-        if (effect === 'fireworks') {
-          fireworks.launch(e.clientX, e.clientY);
+        if (show && effect === type) {
+          show.launch(e.clientX, e.clientY);
         } else if (effect === 'snow') {
           snowBurst(e.clientX, e.clientY);
         } else {
@@ -386,15 +371,15 @@
       }
 
       function burst(x, y) {
-        var rising = /^(lanterns|balloons|hearts|fireflies)$/.test(effect);
-        var large = /^(lanterns|balloons|pumpkins)$/.test(effect);
+        var rising = /^(balloons|hearts|fireflies)$/.test(effect);
+        var large = /^(balloons|pumpkins)$/.test(effect);
         var count = effect === 'ripples' ? 3 : large || effect === 'flowers' ? 4 : 9;
         var hearth = theme.motif === 'hearth';
         var rain = hearth && effect === 'ripples';
         var green = theme.season === 'spring' || theme.season === 'summer';
         var palettes = {
           leaves: green ? ['#a9ca7c', '#79ac80', '#d0dda0'] : ['#dca153', '#c97449', '#eac578'],
-          petals: ['#ffd2df', '#eeb5ce', '#ffe7d6'], lanterns: ['#de6852', '#d8504c', '#ec9063'],
+          petals: ['#ffd2df', '#eeb5ce', '#ffe7d6'],
           hearts: ['#eaa8bd', '#ffd1da', '#e786a7'], balloons: ['#ecc885', '#9ecbd0', '#ddaed0'],
           pumpkins: ['#e9a054', '#f1ba69'], flowers: ['#efd38e', '#f8e6ab'],
           glints: ['#fff8d9', '#ffcd90', '#d0ecff']
@@ -407,9 +392,9 @@
           clicks.push({
             kind: effect, x: rain ? x : x + spread * (large ? 12 : 3) + rnd(-4, 4),
             y: rain ? y : y + rnd(-6, 6), age: -i * (rain ? .21 : .025),
-            life: effect === 'lanterns' || effect === 'balloons' ? 3.4 : 2.6,
+            life: effect === 'balloons' ? 3.4 : 2.6,
             vx: spread * (large ? 28 : 16) + rnd(-8, 8), vy: rising ? rnd(-65, -35) : rnd(-70, -25),
-            rot: effect === 'lanterns' || effect === 'balloons' || effect === 'ripples' ? 0 : rnd(-1.5, 1.5),
+            rot: effect === 'balloons' || effect === 'ripples' ? 0 : rnd(-1.5, 1.5),
             vr: rnd(-0.8, 0.8), phase: rnd(0, Math.PI * 2),
             size: rain ? 13 : large ? rnd(12, 17) : rnd(6, 11),
             color: colors[Math.floor(rnd(0, colors.length))]
@@ -428,8 +413,8 @@
             p.x += (p.vx + Math.sin(p.age * 3 + p.phase) * 14) * dt;
             p.y += p.vy * dt;
             p.vx *= Math.pow(0.65, dt);
-            if (!/^(lanterns|balloons|hearts|fireflies)$/.test(p.kind)) p.vy += 48 * dt;
-            p.rot += /^(lanterns|balloons)$/.test(p.kind) ? Math.sin(p.age * 3 + p.phase) * 0.15 * dt : p.vr * dt;
+            if (!/^(balloons|hearts|fireflies)$/.test(p.kind)) p.vy += 48 * dt;
+            p.rot += p.kind === 'balloons' ? Math.sin(p.age * 3 + p.phase) * 0.15 * dt : p.vr * dt;
           }
           drawClick(ctx, p);
         }
@@ -448,9 +433,6 @@
           case 'leaves':
             p.r = rnd(3, 6); p.vy = rnd(0.4, 1.1); p.vx = rnd(-0.4, 0.4);
             p.rot = rnd(0, Math.PI * 2); p.vr = rnd(-0.02, 0.02);
-            break;
-          case 'lanterns':
-            p.r = rnd(4, 9); p.vy = -rnd(0.2, 0.6); p.y = init ? rnd(0, H) : H + 20;
             break;
           case 'stars':
             p.r = rnd(0.5, 1.8); p.tw = rnd(0.005, 0.02);
@@ -501,17 +483,6 @@
               ctx.restore();
               if (p.y > H + 10) ps[i] = spawn(false);
               break;
-            case 'lanterns':
-              p.y += p.vy; p.x += Math.sin(p.t * 0.5) * 0.3;
-              var g = ctx.createRadialGradient(p.x, p.y, 0, p.x, p.y, p.r * 2.2);
-              g.addColorStop(0, 'rgba(255,120,80,.9)');
-              g.addColorStop(0.4, 'rgba(220,60,40,.55)');
-              g.addColorStop(1, 'rgba(220,60,40,0)');
-              ctx.globalAlpha = 0.8;
-              ctx.fillStyle = g;
-              ctx.beginPath(); ctx.arc(p.x, p.y, p.r * 2.2, 0, 7); ctx.fill();
-              if (p.y < -30) ps[i] = spawn(false);
-              break;
             case 'stars':
               ctx.globalAlpha = 0.3 + Math.abs(Math.sin(p.t * p.tw * 100)) * 0.6;
               ctx.fillStyle = '#fff';
@@ -528,7 +499,7 @@
           }
         }
 
-        if (fireworks) fireworks.tick(dt);
+        if (show) show.tick(dt);
         tickClicks(dt);
         ctx.globalAlpha = 1;
         rafId = type !== 'none' || clicks.length ? requestAnimationFrame(tick) : null;
@@ -536,7 +507,7 @@
       tick(lastFrame);
     },
     stop: function () {
-      if (fireworks) { fireworks.stop(); fireworks = null; }
+      if (show) { show.stop(); show = null; }
       if (rafId !== null) { cancelAnimationFrame(rafId); rafId = null; }
       if (onResize) { window.removeEventListener('resize', onResize); onResize = null; }
       if (onClick) { window.removeEventListener('click', onClick); onClick = null; }

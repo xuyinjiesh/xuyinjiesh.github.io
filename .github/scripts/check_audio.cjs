@@ -271,4 +271,30 @@ for (const name of ['lift', 1, 2, 3, 4, 5]) {
   assert.equal(pcm.readUInt32LE(24), 24000);
   assert.equal(pcm.readUInt32LE(40), pcm.length - 44);
 }
-console.log('Passed music/audio lifecycle, source fallback, firework cues, limits, rejection cleanup, and one-shot mute/visibility/navigation without rAF.');
+const lamps = environment();
+const light = kind => lamps.document.emit('lantern-light', { kind, x: .34 });
+light('fu');
+assert.equal(lamps.audios.length, 0);
+lamps.api.setTheme({ id: 'spring-festival', particles: { type: 'lanterns' }, music: 'music.mp3' });
+lamps.api.setEnabled(true);
+for (const kind of ['fu', 'palace', 'carp', 'lotus', 'sky']) {
+  lamps.advance(200);
+  light(kind);
+  const voice = lamps.audios.at(-1);
+  assert.ok(voice.src.includes('lantern-' + kind + '.wav'));
+  assert.ok(voice.volume > 0 && voice.volume <= .22);
+  assert.ok(voice.playbackRate >= .96 && voice.playbackRate <= 1.04);
+  const pcm = fs.readFileSync(path.join(__dirname, '../../', voice.src.split('?')[0]));
+  assert.equal(pcm.readUInt32LE(24), 24000);
+  assert.equal(pcm.readUInt32LE(40), pcm.length - 44);
+  voice.emit('ended');
+}
+lamps.advance(500);
+light('fu');
+const active = lamps.audios.at(-1);
+lamps.document.emit('lantern-stop');
+assert.ok(active.paused);
+lamps.hidden(true);
+light('sky');
+assert.equal(lamps.audios.at(-1), active);
+console.log('Passed music/audio lifecycle, source fallback, firework and lantern cues, limits, rejection cleanup, and one-shot mute/visibility/navigation without rAF.');

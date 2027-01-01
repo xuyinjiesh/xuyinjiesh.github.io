@@ -1,6 +1,6 @@
 /*
  * 主题引擎：按优先级的规则表解析“今天是什么主题”。
- * - 农历节日通过 Intl 中国历匹配；旧日期表作为兼容回退。
+ * - 正月节日优先按春节日期表计算，其余农历节日通过 Intl 中国历匹配。
  * - 二十四节气用低精度太阳黄经公式离线生成 2025–2035 日期表（SOLAR_TERM_TABLE），
  *   已经过已知锚点校验；到期后需重新生成。
  * - span: [节前预热天数, 节后余韵天数]，相对节日当天的偏移。
@@ -124,10 +124,11 @@
     },
 
     'spring-festival': {
+      wallpaper: 'assets/wallpapers/spring-festival.webp',
       vars: {
-        '--bg-1': '#8c1c13', '--bg-2': '#3d0a06',
-        '--accent': '#f5c26b', '--text': '#fdf3e3', '--text-dim': 'rgba(253,243,227,.6)',
-        '--bubble-bg': 'rgba(255,255,255,.10)', '--bubble-user-bg': 'rgba(245,194,107,.30)',
+        '--bg-1': '#64283a', '--bg-2': '#211723',
+        '--accent': '#ffce83', '--text': '#fff2df', '--text-dim': '#edcdbb',
+        '--bubble-bg': 'rgba(255,225,196,.10)', '--bubble-user-bg': 'rgba(224,84,56,.36)',
         '--bubble-blur': '18px'
       },
       particles: { type: 'lanterns', density: 14 },
@@ -381,7 +382,7 @@
     'autumn': ['秋日', '山河向晚，人间已秋', 'leaves'],
     'winter': ['冬日', '围一炉暖意，等一场雪', 'snow'],
     'night': ['深夜', '月亮在听，星星也在', 'stars'],
-    'spring-festival': ['春节', '灯火可亲，岁岁常安', 'lanterns'],
+    'spring-festival': ['春节', '万家灯火，一盏照归人', 'lanterns'],
     'mid-autumn': ['中秋', '一轮月色，万家团圆', 'moon'],
     'national-day': ['国庆', '山河锦绣，万家灯火', 'fireworks'],
     'new-year': ['元旦', '江上花火，灯映新岁', 'fireworks'],
@@ -581,6 +582,13 @@
       var w = rule.weekday;
       return date.getMonth() + 1 === w[0] && date.getDay() === w[1] &&
         Math.ceil(date.getDate() / 7) === w[2] ? { dayOffset: 0 } : null;
+    }
+    // 部分 Intl 实现将 2027 年正月初一推迟一天。正月内统一以表中的初一为锚点，
+    // 这样除夕、初三和元宵在不同浏览器上都落在相同的本地日期。
+    var first = LUNAR_TABLE['spring-festival'][date.getFullYear()];
+    if (first && rule.lunar && rule.lunar[0] === 1) {
+      var days = solarDiff(date, first) - (rule.lunar[1] - 1);
+      return days >= span[0] && days <= span[1] ? { dayOffset: days } : null;
     }
     if (rule.lunar && lunarCalendar) {
       for (var offset = span[0]; offset <= span[1]; offset++) {

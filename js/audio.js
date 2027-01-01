@@ -4,7 +4,7 @@
  * 时刻由调用方按太阳高度角喂入（见 js/chat.js 的蓝调时刻计算）。
  * 天气音效层：assets/audio/<mood>.mp3 或 .wav（rain / thunder / wind），低音量叠在音乐下，
  * 由调用方按“跟随天气”开关喂入 mood（见 js/chat.js）。
- * 烟花音效：assets/audio/fireworks-*.wav，由升空、爆发事件触发，归总开关管。
+ * 烟花与花灯共用一次性音效播放器，跟随总开关、主题和页面可见性。
  * 浏览器禁止手势前播放有声内容，play() 被拒时自动等待首次手势。
  * 切走标签页/切到别的 App：渐出至静音后暂停，回来从原进度渐入。
  * 页面卸载时立即收尾；前进/后退缓存恢复后可继续渐入。
@@ -338,27 +338,36 @@
     });
   }
 
-  // 升空与开花跟随同一颗礼花的飞行时间和横坐标。单次手势解锁后缓存解码结果。
+  // 只预解码当前场景的音效。缓存按素材名区分，切换场景后可复用。
   var reports = {
-    peony: [1, .28], willow: [2, .19], ring: [3, .29], heart: [4, .27], bouquet: [5, .31]
+    peony: ['fireworks-1', .28], willow: ['fireworks-2', .19], ring: ['fireworks-3', .29],
+    heart: ['fireworks-4', .27], bouquet: ['fireworks-5', .31]
+  };
+  var lanternCues = {
+    fu: ['lantern-fu', .11], palace: ['lantern-palace', .2], carp: ['lantern-carp', .22],
+    lotus: ['lantern-lotus', .17], sky: ['lantern-sky', .16]
+  };
+  var sounds = {
+    fireworks: ['fireworks-lift'].concat(Object.values(reports).map(function (r) { return r[0]; })),
+    lanterns: Object.values(lanternCues).map(function (r) { return r[0]; })
   };
   var audioContext = null;
   var buffers = new Map();
   var lastLiftAt = -Infinity;
 
-  function soundPath(id) { return 'assets/audio/fireworks-' + id + '.wav?v=4'; }
+  function soundPath(id) { return 'assets/audio/' + id + '.wav?v=4'; }
 
-  function prepareFireworks() {
-    if (!enabled || isAway() || !theme || !theme.particles || theme.particles.type !== 'fireworks' ||
+  function prepareSounds() {
+    var effects = theme && theme.particles && sounds[theme.particles.type];
+    if (!enabled || isAway() || !effects ||
         !window.AudioContext || !window.fetch || document.documentElement.dataset.motion === 'reduce') return;
     if (!audioContext) {
       if (navigator.userActivation && !navigator.userActivation.hasBeenActive) return;
       try { audioContext = new AudioContext(); } catch (e) { return; }
     }
     if (audioContext.state === 'suspended') audioContext.resume().catch(function () {});
-    if (buffers.size) return;
-    var effects = Object.values(reports).map(function (report) { return report[0]; });
-    ['lift'].concat(effects).forEach(function (id) {
+    effects.forEach(function (id) {
+      if (buffers.has(id)) return;
       buffers.set(id, null);
       fetch(soundPath(id)).then(function (response) { return response.arrayBuffer(); })
         .then(function (bytes) { return audioContext.decodeAudioData(bytes); })
@@ -366,19 +375,20 @@
         .catch(function () { /* 单个素材解码失败时交给 Audio。 */ });
     });
   }
-  document.addEventListener('pointerdown', prepareFireworks);
-  document.addEventListener('keydown', prepareFireworks);
+  document.addEventListener('pointerdown', prepareSounds);
+  document.addEventListener('keydown', prepareSounds);
 
   function stopBursts() {
     bursts.slice().forEach(function (voice) { voice.stop(); });
     lastBurstAt = lastLiftAt = -Infinity;
   }
   document.addEventListener('firework-stop', stopBursts);
+  document.addEventListener('lantern-stop', stopBursts);
 
   function playShot(id, level, rate, x) {
     var a = null;
     var voice = {
-      lift: id === 'lift',
+      lift: id === 'fireworks-lift',
       level: level,
       cleanup: function () {
         if (a) {
@@ -432,29 +442,34 @@
     var now = performance.now();
     if (now - lastLiftAt < 380) return;
     lastLiftAt = now;
-    prepareFireworks();
+    prepareSounds();
     var d = event.detail;
-    playShot('lift', d.auto ? .012 : .031, .75 / d.flight, d.x);
+    playShot('fireworks-lift', d.auto ? .012 : .031, .75 / d.flight, d.x);
   });
 
-  document.addEventListener('firework-burst', function (event) {
+  function playCue(event) {
     if (!enabled || isAway()) return;
+    var lantern = event.type === 'lantern-light';
+    var d = event.detail;
+    var cue = d && (lantern ? lanternCues : reports)[d.kind];
+    if (lantern && !cue) return;
     var now = performance.now();
     var playing = bursts.filter(function (voice) { return !voice.lift; }).length;
     if (playing >= 3 || now - lastBurstAt < 140) return;
     lastBurstAt = now;
-    var d = event && event.detail;
-    var report = d && reports[d.kind];
-    if (report) {
-      var level = report[1] * (d.auto ? .52 : 1) / Math.sqrt(1 + playing);
-      playShot(report[0], level, .96 + Math.random() * .08, d.x);
+    if (cue) {
+      if (lantern) prepareSounds();
+      var level = cue[1] * (d.auto ? .52 : 1) / Math.sqrt(1 + playing);
+      playShot(cue[0], level, .96 + Math.random() * .08, d.x);
     } else {
       // 兼容未标记花型的爆发事件。
       var count = Object.keys(reports).length;
       lastBurstIndex = (lastBurstIndex + 1 + Math.floor(Math.random() * (count - 1))) % count;
-      playShot(lastBurstIndex + 1, BURST_VOLUME, 1, .5);
+      playShot('fireworks-' + (lastBurstIndex + 1), BURST_VOLUME, 1, .5);
     }
-  });
+  }
+  document.addEventListener('firework-burst', playCue);
+  document.addEventListener('lantern-light', playCue);
 
   window.AmbientAudio = {
     setEnabled: function (on) {
@@ -473,7 +488,7 @@
       setLevel('bursts', 1);
       stopFade('presence');
       setLevel('presence', isAway() ? 0 : 1);
-      prepareFireworks();
+      prepareSounds();
       ensureEl();
       startPlayback();
       applyMood();
@@ -483,7 +498,7 @@
       if (theme && t && theme.id !== t.id) stopBursts();
       theme = t;
       if (!enabled || !el) return;
-      prepareFireworks();
+      prepareSounds();
       // 相邻节气共用曲目时保留播放进度，也保留正在进行的切换。
       if (sameTrack && !changingTrack) { setMediaMeta(); return; }
       changeTrack(); // 淡出换曲再淡入

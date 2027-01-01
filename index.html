@@ -69,6 +69,10 @@
         <h1>新岁安好</h1>
         <span><b>元旦</b><time id="river-date"></time></span>
       </div>
+      <div class="spring-greeting">
+        <h1>万家灯火</h1>
+        <div><span id="lantern-wish" aria-live="polite">一盏照归人</span><b>新春</b></div>
+      </div>
       <p class="eyebrow"><span class="live-dot" aria-hidden="true"></span> A LITTLE SPACE FOR YOU</p>
       <h1>此刻，<br>见字如面<span class="title-period">。</span></h1>
       <p class="welcome-copy">我是 <span data-identity="name">{{NAME}}</span>，欢迎来我的线上小屋。<br>聊聊作品、分享近况，或者只是打个招呼。</p>
@@ -110,7 +114,15 @@
   </main>
   </div>
   <footer class="site-footer">
-    <div class="firework-palette" role="group" aria-label="选择一种烟花燃放" hidden>
+    <div class="effect-palette lantern-palette" role="group" aria-label="选择一盏花灯点亮" hidden>
+      <span>点花灯</span>
+      <button type="button" data-lantern="fu" data-wish="岁岁团圆" title="点亮福灯，岁岁团圆">福灯</button>
+      <button type="button" data-lantern="palace" data-wish="吉祥如意" title="点亮宫灯，吉祥如意">宫灯</button>
+      <button type="button" data-lantern="carp" data-wish="年年有余" title="点亮锦鲤灯，年年有余">锦鲤</button>
+      <button type="button" data-lantern="lotus" data-wish="和和美美" title="点亮莲花灯，和和美美">莲花</button>
+      <button type="button" data-lantern="sky" data-wish="心愿成真" title="点亮孔明灯，心愿成真">孔明</button>
+    </div>
+    <div class="effect-palette firework-palette" role="group" aria-label="选择一种烟花燃放" hidden>
       <span>放烟花</span>
       <button type="button" data-shell="willow" title="燃放金柳">
         <svg viewBox="0 0 32 32" aria-hidden="true"><path d="M2 23C2 4 13 4 16 16C19 4 30 4 30 23M6 26C6 6 15 6 16 16C17 6 26 6 26 26M11 28Q11 7 16 16Q21 7 21 28M16 3V8M7 3L10 6M25 3L22 6"/></svg>金柳
@@ -194,6 +206,7 @@
   <script src="js/content.js"></script>
   <script src="js/projects.js"></script>
   <script src="js/fireworks.js"></script>
+  <script src="js/lanterns.js"></script>
   <script src="js/particles.js"></script>
   <script src="js/audio.js"></script>
   <script src="js/liuyao.js"></script>
