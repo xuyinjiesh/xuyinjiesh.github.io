@@ -151,6 +151,11 @@ html[data-loading] .site-content { opacity: 0; transform: translateY(12px); }
   box-shadow: 0 24px 80px rgba(0,0,0,.16), inset 0 1px 0 rgba(255,255,255,.04);
 }
 
+body { -webkit-user-select: none; user-select: none; }
+.messages, input, textarea, select, a, dialog, [contenteditable] {
+  -webkit-user-select: text; user-select: text;
+}
+
 .chat-header {
   display: flex; align-items: center; gap: .75rem;
   padding: 20px 22px;
@@ -195,11 +200,11 @@ html[data-loading] .site-content { opacity: 0; transform: translateY(12px); }
 .peer-name { font-weight: 600; }
 .peer-status { font-size: .75rem; color: var(--text-dim); }
 .peer-status { margin-top: 4px; font-size: .65rem; color: var(--muted); }
-.header-controls { display: flex; flex-wrap: wrap; justify-content: flex-end; gap: 2px; max-width: 245px; }
+.header-controls { display: flex; flex-wrap: wrap; justify-content: flex-end; gap: 2px; max-width: 300px; }
 .ghost-btn {
   border: 0; background: transparent; cursor: pointer;
   color: var(--muted); font-size: .64rem;
-  padding: .45rem .5rem; border-radius: 8px;
+  padding: .45rem .32rem; border-radius: 8px; white-space: nowrap;
 }
 .ghost-btn:hover { color: var(--text); background: var(--bubble-bg); }
 .ghost-btn[aria-pressed="true"] { color: var(--accent); }
@@ -518,8 +523,8 @@ html[data-motion="reduce"] *, html[data-motion="reduce"] *::before, html[data-mo
   .avatar { width: 36px; height: 36px; }
   .peer-name { font-size: .82rem; }
   .peer-status { max-width: 160px; overflow: hidden; text-overflow: ellipsis; white-space: nowrap; }
-  .header-controls { flex-basis: auto; margin: 0; justify-content: flex-end; max-width: 190px; gap: 0; }
-  .ghost-btn { font-size: .6rem; padding: 6px; }
+  .header-controls { flex-basis: auto; margin: 0; justify-content: flex-end; max-width: 156px; gap: 0; }
+  .ghost-btn { font-size: .6rem; padding: 6px 4px; }
   .messages { padding-inline: 16px; }
   .quick-replies { padding-inline: 16px; gap: 6px; }
   .quick-replies button { font-size: .68rem; padding: 8px 10px; }
@@ -544,7 +549,6 @@ html[data-motion="reduce"] *, html[data-motion="reduce"] *::before, html[data-mo
 
 @media (max-width: 390px) {
   .site-content { padding-inline: 12px; }
-  .header-controls { max-width: 144px; }
   .theme-dialog { padding: 18px; }
   .theme-tabs { gap: 14px; }
   .site-footer > span:last-child { display: none; }

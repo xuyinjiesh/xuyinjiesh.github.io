@@ -16,7 +16,7 @@ function environment({ blocked = false, delayed = false, library = false } = {})
         listeners.get(type).add(listener);
       },
       removeEventListener(type, listener) { listeners.get(type)?.delete(listener); },
-      emit(type, detail) { for (const listener of [...(listeners.get(type) || [])]) listener({ type, detail }); }
+      emit(type, detail, button) { for (const listener of [...(listeners.get(type) || [])]) listener({ type, detail, button }); }
     });
   }
   const document = target({ hidden: false, title: 'Test' });
@@ -96,6 +96,9 @@ t.hidden(false); t.advance(1500);
 assert.equal(music.paused, false); near(music.volume, .3);
 
 t.api.setMood('rain'); t.advance(3000);
+t.document.emit('firework-burst');
+assert.equal(t.audios.length, 1, 'Music alone must not start effects');
+t.api.setEffectsEnabled(true); t.advance(3000);
 const rain = t.audios[1];
 near(rain.volume, .15);
 t.hidden(true); t.advance(650);
@@ -109,6 +112,7 @@ t.api.setEnabled(false); t.advance(650);
 const count = music.plays;
 t.hidden(false); t.advance(2000);
 assert.equal(music.plays, count); assert.equal(music.paused, true); near(music.volume, 0);
+assert.equal(rain.paused, false, 'Effects resume even with music disabled');
 t.api.setEnabled(true); t.advance(1500);
 assert.equal(rain.paused, false); near(rain.volume, .15);
 
@@ -129,7 +133,10 @@ near(slow.audios[0].volume, .15);
 const blocked = environment({ blocked: true });
 blocked.api.setEnabled(true); blocked.advance(5000);
 near(blocked.audios[0].volume, 0);
-blocked.unblock(); blocked.document.emit('pointerdown'); blocked.advance(750);
+blocked.unblock();
+blocked.document.emit('pointerdown', null, 2); blocked.advance(750);
+near(blocked.audios[0].volume, 0);
+blocked.document.emit('pointerdown', null, 0); blocked.advance(750);
 near(blocked.audios[0].volume, .15);
 
 // A late playing/error event for an old track cannot cancel a pending theme change.
@@ -144,7 +151,7 @@ switching.audios[0].emit('playing'); switching.advance(1500);
 near(switching.audios[0].volume, .3);
 
 const cancelledMood = environment();
-cancelledMood.api.setEnabled(true);
+cancelledMood.api.setEnabled(true); cancelledMood.api.setEffectsEnabled(true);
 cancelledMood.api.setMood('rain'); cancelledMood.api.setMood(null);
 cancelledMood.advance(3000);
 assert.equal(cancelledMood.audios[1].src, '');
@@ -178,12 +185,11 @@ for (let i = 0; i < 20; i++) catalog.audios[0].emit('error');
 assert.equal(catalog.api.getState().state, 'unavailable');
 assert.equal(catalog.api.isEnabled(), true);
 
-// Fireworks must stay bounded, vary recordings, and obey the same mute/presence
-// controls as music. One-shots are discarded on return rather than resumed.
+// Fireworks vary recordings and obey the effects switch and page visibility. One-shots are discarded on return rather than resumed.
 const fireworks = environment();
 fireworks.document.emit('firework-burst');
 assert.equal(fireworks.audios.length, 0, 'Muted fireworks must not create players');
-fireworks.api.setEnabled(true); fireworks.advance(1500);
+fireworks.api.setEnabled(true); fireworks.api.setEffectsEnabled(true); fireworks.advance(1500);
 fireworks.document.emit('firework-burst');
 const firstBurst = fireworks.audios[1];
 assert.ok(firstBurst.src.startsWith('assets/audio/fireworks-'));
@@ -211,9 +217,10 @@ fireworks.hidden(false); fireworks.advance(1500);
 assert.equal(fadingBurst.plays, 1, 'Returning must not resume a spent explosion');
 fireworks.document.emit('firework-burst');
 const mutedBurst = fireworks.audios.at(-1);
-fireworks.api.setEnabled(false); fireworks.advance(650);
+fireworks.api.setEffectsEnabled(false); fireworks.advance(650);
 near(mutedBurst.volume, 0); assert.equal(mutedBurst.paused, true);
-fireworks.api.setEnabled(true); fireworks.advance(1500);
+assert.equal(fireworks.audios[0].paused, false, 'Muting effects keeps music playing');
+fireworks.api.setEffectsEnabled(true); fireworks.advance(1500);
 fireworks.document.emit('firework-burst');
 const oldThemeBurst = fireworks.audios.at(-1);
 fireworks.api.setTheme({ id: 'spring', music: 'https://example.com/spring.mp3' });
@@ -227,7 +234,7 @@ fireworks.document.emit('firework-burst');
 assert.equal(fireworks.audios.length, navigatingCount, 'Navigation suppresses late particle events');
 
 const rejectedBursts = environment({ blocked: true });
-rejectedBursts.api.setEnabled(true);
+rejectedBursts.api.setEnabled(true); rejectedBursts.api.setEffectsEnabled(true);
 for (let i = 0; i < 5; i++) { rejectedBursts.advance(180); rejectedBursts.document.emit('firework-burst'); }
 assert.equal(rejectedBursts.audios.length, 6, 'Rejected play promises must release burst slots');
 rejectedBursts.unblock(); rejectedBursts.advance(180); rejectedBursts.document.emit('firework-burst');
@@ -242,7 +249,7 @@ const show = environment();
 const flight = { kind: 'peony', x: .33, auto: false, flight: .6 };
 show.document.emit('firework-launch', flight);
 assert.equal(show.audios.length, 0);
-show.api.setEnabled(true);
+show.api.setEnabled(true); show.api.setEffectsEnabled(true);
 show.document.emit('firework-launch', flight);
 const lift = show.audios[1];
 assert.ok(lift.src.includes('fireworks-lift.wav'));
@@ -276,7 +283,7 @@ const light = kind => lamps.document.emit('lantern-light', { kind, x: .34 });
 light('fu');
 assert.equal(lamps.audios.length, 0);
 lamps.api.setTheme({ id: 'spring-festival', particles: { type: 'lanterns' }, music: 'music.mp3' });
-lamps.api.setEnabled(true);
+lamps.api.setEffectsEnabled(true);
 for (const kind of ['fu', 'palace', 'carp', 'lotus', 'sky']) {
   lamps.advance(200);
   light(kind);

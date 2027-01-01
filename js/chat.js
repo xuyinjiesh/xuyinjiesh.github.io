@@ -42,6 +42,13 @@
     syncParticles();
   });
 
+  // 背景留给互动，保留消息、表单、链接和弹窗的原生菜单。
+  document.addEventListener('contextmenu', function (event) {
+    if (!event.target.closest('.messages, input, textarea, select, a, dialog, [contenteditable]')) {
+      event.preventDefault();
+    }
+  });
+
   // ---- 氛围音乐开关：首次访问默认开，之后沿用访客的选择 ----
   // 自动播放被拦截时，由 js/audio.js 等待首次点击/按键后重试。
   var MUSIC_KEY = 'homepage.music.v1';
@@ -49,6 +56,28 @@
   var musicOn = (function () {
     try { return localStorage.getItem(MUSIC_KEY) !== 'off'; } catch (e) { return true; }
   })();
+
+  // 首次拆分时沿用旧开关，避免给已静音的访客突然打开音效。
+  var EFFECTS_KEY = 'homepage.effects.v1';
+  var $effects = document.getElementById('effects-toggle');
+  var effectsOn = musicOn;
+  try {
+    var savedEffects = localStorage.getItem(EFFECTS_KEY);
+    if (savedEffects === null) localStorage.setItem(EFFECTS_KEY, effectsOn ? 'on' : 'off');
+    else effectsOn = savedEffects === 'on';
+  } catch (e) {}
+
+  function renderEffectsBtn() {
+    $effects.setAttribute('aria-pressed', String(effectsOn));
+    $effects.textContent = effectsOn ? '音效：开' : '音效：关';
+  }
+
+  $effects.addEventListener('click', function () {
+    effectsOn = !effectsOn;
+    try { localStorage.setItem(EFFECTS_KEY, effectsOn ? 'on' : 'off'); } catch (e) {}
+    renderEffectsBtn();
+    if (window.AmbientAudio) window.AmbientAudio.setEffectsEnabled(effectsOn);
+  });
 
   function renderMusicBtn() {
     $music.setAttribute('aria-pressed', String(musicOn));
@@ -632,10 +661,12 @@
     renderMotionBtn();
     syncParticles();
     renderMusicBtn();
+    renderEffectsBtn();
     if (window.AmbientAudio) {
       window.AmbientAudio.setTheme(theme);
       syncMood();
       window.AmbientAudio.setEnabled(musicOn);
+      window.AmbientAudio.setEffectsEnabled(effectsOn);
     }
     renderWeatherBtn();
     if (weatherOn) startWeather();

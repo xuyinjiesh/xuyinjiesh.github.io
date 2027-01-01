@@ -4,7 +4,7 @@
  * 时刻由调用方按太阳高度角喂入（见 js/chat.js 的蓝调时刻计算）。
  * 天气音效层：assets/audio/<mood>.mp3 或 .wav（rain / thunder / wind），低音量叠在音乐下，
  * 由调用方按“跟随天气”开关喂入 mood（见 js/chat.js）。
- * 烟花与花灯共用一次性音效播放器，跟随总开关、主题和页面可见性。
+ * 烟花与花灯共用一次性音效播放器，跟随音效开关、主题和页面可见性。
  * 浏览器禁止手势前播放有声内容，play() 被拒时自动等待首次手势。
  * 切走标签页/切到别的 App：渐出至静音后暂停，回来从原进度渐入。
  * 页面卸载时立即收尾；前进/后退缓存恢复后可继续渐入。
@@ -23,7 +23,8 @@
 
   var el = null;        // 音乐层
   var sfx = null;       // 天气音效层
-  var enabled = false;
+  var enabled = false; // 音乐
+  var effectsEnabled = false;
   var theme = null;
   var moment = null;    // 时刻曲目（如 'bluehour'）
   var mood = null;
@@ -91,13 +92,14 @@
   function waitGesture() {
     if (waitingGesture) return;
     waitingGesture = true;
-    var once = function () {
+    var once = function (event) {
+      if (event && event.type === 'pointerdown' && event.button !== 0) return;
       document.removeEventListener('pointerdown', once);
       document.removeEventListener('keydown', once);
       waitingGesture = false;
-      if (!enabled || isAway()) return;
-      if (el && el.paused && el.src) tryPlay(el);
-      if (sfx && sfx.paused && moodSrc) tryPlay(sfx);
+      if (isAway()) return;
+      if (enabled && el && el.paused && el.src) tryPlay(el);
+      if (effectsEnabled && sfx && sfx.paused && mood && moodSrc) tryPlay(sfx);
     };
     document.addEventListener('pointerdown', once);
     document.addEventListener('keydown', once);
@@ -105,7 +107,7 @@
 
   function pauseForVisibility() {
     if (el && !el.paused) { pausedForVisibility.music = enabled; el.pause(); }
-    if (sfx && !sfx.paused) { pausedForVisibility.sfx = enabled && !!mood; sfx.pause(); }
+    if (sfx && !sfx.paused) { pausedForVisibility.sfx = effectsEnabled && !!mood; sfx.pause(); }
     stopBursts(); // 一次性爆声离开后丢弃，返回时不从半截继续播放。
   }
 
@@ -113,18 +115,17 @@
     var away = isAway();
     if (away === awayState) return;
     awayState = away;
-    if (!enabled) return;
     if (away) {
       fadeTo('presence', 0, function () {
-        if (enabled && isAway()) pauseForVisibility();
+        if (isAway()) pauseForVisibility();
       }, FADE_OUT_MS);
       return;
     }
-    if (pausedForVisibility.music && el && el.src) {
+    if (enabled && pausedForVisibility.music && el && el.src) {
       pausedForVisibility.music = false;
       tryPlay(el);
     }
-    if (pausedForVisibility.sfx && sfx && moodSrc) {
+    if (effectsEnabled && pausedForVisibility.sfx && sfx && moodSrc) {
       pausedForVisibility.sfx = false;
       tryPlay(sfx);
     }
@@ -185,7 +186,7 @@
     if (!('mediaSession' in navigator) || mediaSessionReady) return;
     mediaSessionReady = true;
     setMediaMeta();
-    // 系统面板上的播放/暂停只切总开关，保持与站内「音乐」按钮同一份状态
+    // 系统面板上的播放/暂停只切音乐，保持与站内「音乐」按钮同一份状态
     try {
       navigator.mediaSession.setActionHandler('play', function () { window.AmbientAudio.setEnabled(true); });
       navigator.mediaSession.setActionHandler('pause', function () { window.AmbientAudio.setEnabled(false); });
@@ -282,7 +283,7 @@
     sfx.loop = true;
     sfx.volume = 0;
     sfx.addEventListener('playing', function () {
-      if (!enabled || !mood || !moodSrc) { sfx.pause(); return; }
+      if (!effectsEnabled || !mood || !moodSrc) { sfx.pause(); return; }
       if (isAway() && levels.presence === 0) {
         pausedForVisibility.sfx = true;
         sfx.pause();
@@ -294,7 +295,7 @@
       }
     });
     sfx.addEventListener('error', function () {
-      if (!enabled || !mood) return;
+      if (!effectsEnabled || !mood) return;
       sfxIdx++;
       if (sfxIdx < sfxCandidates.length) loadSfx(sfxCandidates[sfxIdx]);
       // 全部缺失：安静跳过
@@ -312,7 +313,7 @@
   }
 
   function applyMood() {
-    if (!enabled) return; // 总开关关闭时只记 mood，保持安静
+    if (!effectsEnabled) return; // 音效开关关闭时只记 mood，保持安静
     if (!mood) {
       stopFade('sfx');
       waitingForSfx = false;
@@ -357,9 +358,10 @@
 
   function soundPath(id) { return 'assets/audio/' + id + '.wav?v=4'; }
 
-  function prepareSounds() {
+  function prepareSounds(event) {
+    if (event && event.type === 'pointerdown' && event.button !== 0) return;
     var effects = theme && theme.particles && sounds[theme.particles.type];
-    if (!enabled || isAway() || !effects ||
+    if (!effectsEnabled || isAway() || !effects ||
         !window.AudioContext || !window.fetch || document.documentElement.dataset.motion === 'reduce') return;
     if (!audioContext) {
       if (navigator.userActivation && !navigator.userActivation.hasBeenActive) return;
@@ -438,7 +440,7 @@
   }
 
   document.addEventListener('firework-launch', function (event) {
-    if (!enabled || isAway() || bursts.some(function (voice) { return voice.lift; })) return;
+    if (!effectsEnabled || isAway() || bursts.some(function (voice) { return voice.lift; })) return;
     var now = performance.now();
     if (now - lastLiftAt < 380) return;
     lastLiftAt = now;
@@ -448,7 +450,7 @@
   });
 
   function playCue(event) {
-    if (!enabled || isAway()) return;
+    if (!effectsEnabled || isAway()) return;
     var lantern = event.type === 'lantern-light';
     var d = event.detail;
     var cue = d && (lantern ? lanternCues : reports)[d.kind];
@@ -477,28 +479,34 @@
       enabled = !!on;
       if (!enabled) {
         pausedForVisibility.music = false;
-        pausedForVisibility.sfx = false;
         publishMusic('off');
         if (el) fadeTo('music', 0, function () { el.pause(); }, FADE_OUT_MS);
+        return;
+      }
+      ensureEl();
+      startPlayback();
+    },
+    setEffectsEnabled: function (on) {
+      if (effectsEnabled === !!on) return;
+      effectsEnabled = !!on;
+      if (!effectsEnabled) {
+        pausedForVisibility.sfx = false;
+        waitingForSfx = false;
         if (sfx) fadeTo('sfx', 0, function () { sfx.pause(); }, FADE_OUT_MS);
         fadeTo('bursts', 0, stopBursts, FADE_OUT_MS);
         return;
       }
       stopFade('bursts');
       setLevel('bursts', 1);
-      stopFade('presence');
-      setLevel('presence', isAway() ? 0 : 1);
       prepareSounds();
-      ensureEl();
-      startPlayback();
       applyMood();
     },
     setTheme: function (t) {
       var sameTrack = theme && t && buildCandidates(theme)[0] === buildCandidates(t)[0];
       if (theme && t && theme.id !== t.id) stopBursts();
       theme = t;
-      if (!enabled || !el) return;
       prepareSounds();
+      if (!enabled || !el) return;
       // 相邻节气共用曲目时保留播放进度，也保留正在进行的切换。
       if (sameTrack && !changingTrack) { setMediaMeta(); return; }
       changeTrack(); // 淡出换曲再淡入
