@@ -496,13 +496,19 @@
   var scenes = [{ seasons: ['winter'], periods: ['初夜','深夜','子夜'],
     variants: { snow: 'hearth-snow', rain: 'hearth-rain', fog: 'hearth-fog', clear: 'hearth-clear' }, fallback: 'snow' }];
 
-  function dailyScene(date, sky) {
+  // 壁纸和头像共用同一份本地时辰、季节和实况天气。
+  function conditions(date) {
     var season = ['winter','spring','summer','autumn'][Math.floor((date.getMonth() + 1) % 12 / 3)];
     var hour = date.getHours() + date.getMinutes() / 60;
     var period = periods.filter(function (p) { return hour >= p[0]; }).pop()[1];
+    return { season: season, period: period, sky: weather };
+  }
+
+  function dailyScene(date) {
+    var now = conditions(date);
     for (var scene of scenes) {
-      if (scene.seasons.includes(season) && scene.periods.includes(period)) {
-        var id = scene.variants[sky || scene.fallback];
+      if (scene.seasons.includes(now.season) && scene.periods.includes(now.period)) {
+        var id = scene.variants[now.sky || scene.fallback];
         if (id) return id;
       }
     }
@@ -608,8 +614,8 @@
   function resolve(date) {
     // ?theme=xxx 预览强制指定
     var forced = new URLSearchParams(location.search).get('theme');
-    if (forced && THEMES[forced]) return build(forced, 0);
-    if (selectedTheme && THEMES[selectedTheme]) return build(selectedTheme, 0);
+    if (forced && THEMES[forced]) return build(forced, 0, true);
+    if (selectedTheme && THEMES[selectedTheme]) return build(selectedTheme, 0, true);
 
     var best = null;
     for (var i = 0; i < RULES.length; i++) {
@@ -618,14 +624,15 @@
         best = { rule: RULES[i], dayOffset: hit.dayOffset };
       }
     }
-    var scene = THEMES[best.rule.id].category === 'daily' && dailyScene(date, weather);
+    var scene = THEMES[best.rule.id].category === 'daily' && dailyScene(date);
     return build(scene || best.rule.id, best.dayOffset);
   }
 
-  function build(id, dayOffset) {
+  function build(id, dayOffset, manual) {
     var t = THEMES[id] || THEMES['default'];
     return {
       id: id,
+      manual: !!manual,
       label: t.label,
       caption: t.caption,
       category: t.category,
@@ -648,7 +655,7 @@
   }
 
   function get(id) {
-    return THEMES[id] ? build(id, 0) : null;
+    return THEMES[id] ? build(id, 0, true) : null;
   }
 
   // 先用 Image 探活：壁纸存在才切换，缺失时保持纯渐变，避免 404 后界面变平
@@ -691,5 +698,5 @@
   }
 
   window.ThemeEngine = { resolve: resolve, apply: apply, THEMES: THEMES, get: get, select: select,
-    setWeather: function (sky) { weather = sky; } };
+    conditions: conditions, setWeather: function (sky) { weather = sky; } };
 })();

@@ -4,6 +4,9 @@
 <meta charset="utf-8">
 <meta name="viewport" content="width=device-width, initial-scale=1, viewport-fit=cover">
 <title data-identity="title">{{NAME}} 的个人主页</title>
+<link rel="icon" href="assets/icons/favicon.ico" sizes="16x16 32x32 48x48">
+<link rel="icon" href="assets/icons/favicon.svg" type="image/svg+xml" sizes="any">
+<link rel="apple-touch-icon" href="assets/icons/apple-touch-icon.png" sizes="180x180">
 <meta name="description" data-identity="description" content="{{NAME}} 的个人主页：一个住在聊天窗口里的主页。关于我、项目作品、最近动态与联系方式。">
 <!-- 主题必须在首绘前解析，防 FOUC：同步加载规则表并立刻应用 -->
 <script src="js/music.js"></script>
@@ -80,7 +83,7 @@
 
   <main class="chat-window" aria-label="与站主的对话">
     <header class="chat-header">
-      <div class="avatar" id="avatar" aria-hidden="true">👋</div>
+      <div class="avatar" id="avatar" role="img" aria-label="小熊猫"></div>
       <div class="peer">
         <span class="peer-name" id="peer-name">我</span>
         <span class="peer-status" id="peer-status">在线</span>
@@ -195,6 +198,7 @@
   <script src="js/audio.js"></script>
   <script src="js/liuyao.js"></script>
   <script src="js/note.js"></script>
+  <script src="js/avatar.js"></script>
   <script src="js/chat.js"></script>
   <script src="js/bing-wallpaper.js"></script>
   <script src="js/hearth.js"></script>

@@ -186,7 +186,7 @@
 
   // ---- 外观 ----
   function applyPersona() {
-    document.getElementById('avatar').textContent = theme.label ? theme.label.charAt(0) : theme.persona.avatar;
+    if (window.PandaAvatar) window.PandaAvatar.refresh();
     document.getElementById('peer-name').textContent = theme.persona.name;
     document.getElementById('peer-status').textContent = theme.persona.status;
     document.title = SITE.profile.name + ' · 主页';
@@ -598,17 +598,19 @@
   // 跨过午夜（或跨过按小时命中的规则）时重新解析主题，只在真的变了的时候换装。
   // 用定期检查而不是一次性定时器，避免标签页休眠/系统挂起把定时器拖偏。
   function checkTheme() {
-      // 拿着暗号解锁过隐藏主题的访客不做自动换装，保持他解锁到的样子
-      var storedKey = null;
-      try { storedKey = localStorage.getItem(KEY_STORE); } catch (e) {}
-      if (storedKey && secretConfigured()) return;
+    // 保留口令解锁的主题。即便壁纸没变，头像的时辰和天气也可能已经更新。
+    var storedKey = null;
+    try { storedKey = localStorage.getItem(KEY_STORE); } catch (e) {}
+    if (!(storedKey && secretConfigured())) {
       var next = ThemeEngine.resolve(new Date());
-      if (!next) return;
-      // 只在主题真的变了才换装——每小时都重启一次音乐就本末倒置了
-      if (next.id !== theme.id) switchTheme(next);
+      if (next && next.id !== theme.id) return switchTheme(next);
+    }
+    if (window.PandaAvatar) window.PandaAvatar.refresh();
   }
   function scheduleThemeRefresh() {
     setInterval(checkTheme, 30 * 1000);
+    document.addEventListener('visibilitychange', function () { if (!document.hidden) checkTheme(); });
+    window.addEventListener('pageshow', function (event) { if (event.persisted) checkTheme(); });
   }
 
   function start() {
