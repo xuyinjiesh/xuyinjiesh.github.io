@@ -11,6 +11,9 @@
   var onClick = null;
 
   function clickEffect(theme, type) {
+    if (theme.motif === 'hearth') {
+      return { rain: 'ripples', clear: 'glints', fog: 'fireflies' }[theme.sky] || 'snow';
+    }
     var motifs = {
       lanterns: 'lanterns', leaves: 'leaves', wheat: 'leaves', reeds: 'leaves',
       persimmons: 'leaves', sprouts: 'leaves', willow: 'leaves', trees: 'leaves',
@@ -22,6 +25,153 @@
     };
     return motifs[theme.motif] || { spring: 'petals', summer: 'fireflies', autumn: 'leaves', winter: 'snow' }[theme.season] ||
       (type === 'none' || type === 'rain' ? 'ripples' : type);
+  }
+
+  // 雪晶半径 100，四周留出柔光。大晶体保留二级分枝，小晶体加粗冰棱、减少细枝。
+  // 每种晶形只在首次用到时绘制一次；旋转、倾斜和反光留给动画帧。
+  const crystals = new Map();
+  function crystal(shape) {
+    if (crystals.has(shape)) return crystals.get(shape);
+    const small = shape === 'small';
+    const fern = shape === 'fern';
+    const image = document.createElement('canvas');
+    image.width = image.height = small ? 64 : 160;
+    const c = image.getContext('2d');
+    c.scale(image.width / 256, image.height / 256);
+    c.translate(128, 128);
+
+    // 冰棱在中脊两侧有不同的透光度，末端斜切的小晶面接住亮光。
+    function prism(length, width) {
+      const bevel = length - width * 1.25;
+      for (const side of [-1, 1]) {
+        c.beginPath();
+        c.moveTo(0, 0);
+        c.lineTo(side * width, -width);
+        c.lineTo(side * width * .82, -bevel);
+        c.lineTo(0, -length + width * .55);
+        c.fillStyle = side < 0 ? '#f5feff' : '#72bdeab8';
+        c.fill();
+      }
+      c.beginPath();
+      c.moveTo(-width * .82, -bevel); c.lineTo(0, -length);
+      c.lineTo(width * .82, -bevel); c.lineTo(0, -length + width);
+      c.fillStyle = '#ffffff'; c.fill();
+      c.beginPath();
+      c.moveTo(0, 0); c.lineTo(0, -length);
+      c.strokeStyle = '#f3fdff'; c.lineWidth = 1.8; c.stroke();
+    }
+
+    // [分枝起点、长度、半宽]。每对侧枝沿六方晶格的另外两条轴生长。
+    const branches = {
+      small: [[38, 27, 6.5], [64, 28, 6]],
+      fern: [[29, 18, 3], [46, 38, 4.3], [64, 26, 3.5], [78, 15, 3]],
+      plate: [[30, 20, 4], [48, 37, 5], [63, 26, 3.5]],
+      // 相邻侧枝在两条主轴之间相接，围出镂空的星形。
+      lace: [[35, 35, 4], [54, 32, 3], [72, 20, 4]]
+    }[shape];
+    const sixth = Math.PI / 3;
+    for (let arm = 0; arm < 6; arm++) {
+      c.rotate(sixth);
+      for (const side of [-1, 1]) {
+        for (const [start, length, width] of branches) {
+          c.save();
+          c.translate(0, -start);
+          c.rotate(side * sixth);
+          if (fern && length > 30) {
+            for (const fork of [-1, 1]) {
+              c.save();
+              c.translate(0, -19); c.rotate(fork * sixth);
+              prism(11, 2.6);
+              c.restore();
+            }
+          }
+          prism(length, width);
+          c.restore();
+        }
+      }
+      prism(100, small ? 7 : 5);
+      c.save();
+      if (shape === 'plate') {
+        c.translate(0, -57);
+        prism(43, 9);
+      } else {
+        c.translate(0, -76);
+        prism(24, fern ? 4 : 7);
+      }
+      c.restore();
+    }
+    // 半透明六角冰芯，留出两圈亮边之间的暗部。
+    for (const radius of [22, 12]) {
+      c.beginPath();
+      for (let i = 0; i < 6; i++) {
+        c.lineTo(radius * Math.sin(i * sixth), -radius * Math.cos(i * sixth));
+      }
+      c.closePath();
+      c.fillStyle = radius === 22 ? '#5099d1bd' : '#dcf6ffb9';
+      c.fill();
+      c.lineWidth = small ? 6 : 3.5; c.strokeStyle = '#f6ffff'; c.stroke();
+    }
+    // 只在离屏贴图上做一次柔光，避免给全屏画布逐帧加滤镜。
+    c.globalCompositeOperation = 'destination-over';
+    c.filter = 'blur(' + image.width / 42 + 'px)';
+    c.globalAlpha = .64;
+    c.drawImage(image, -128, -128, 256, 256);
+    c.filter = 'none';
+    const halo = c.createRadialGradient(0, 0, 0, 0, 0, 128);
+    halo.addColorStop(0, '#c4edff7a');
+    halo.addColorStop(.62, '#a6dfff35');
+    halo.addColorStop(1, '#8acaff00');
+    c.fillStyle = halo;
+    c.fillRect(-128, -128, 256, 256);
+    crystals.set(shape, image);
+    return image;
+  }
+
+  function glint(ctx) {
+    ctx.beginPath();
+    for (let i = 0; i < 4; i++) {
+      ctx.rotate(Math.PI / 2);
+      ctx.lineTo(0, -1); ctx.lineTo(.075, -.21); ctx.lineTo(.21, -.075);
+    }
+    ctx.fill();
+  }
+
+  function drawSnow(ctx, burst) {
+    // 初速度受空气阻力迅速衰减，落速逐渐趋稳。整组共用时钟，但小晶体延后显形。
+    const t = burst.age, lift = 1 - Math.exp(-5 * t);
+    const cx = burst.x + burst.dx * lift, cy = burst.y + burst.dy * lift;
+    const fade = Math.min(1, (burst.life - t) / .28);
+    for (const p of burst.flakes) {
+      const visible = t - p.delay;
+      if (visible < 0 || t >= p.life) continue;
+      const sway = Math.sin(p.phase + t * 2.6);
+      const x = cx + p.dx * lift + 7 * (sway - Math.sin(p.phase));
+      const y = cy + p.dy * lift + p.fall * (t - lift / 5);
+      const size = p.size * (1 - .78 * Math.exp(-12 * visible));
+      ctx.save();
+      ctx.translate(x, y);
+      ctx.globalAlpha = p.opacity * Math.min(fade, visible / .12, (p.life - t) / .75);
+      if (!p.image) {
+        ctx.fillStyle = '#e0f5ff';
+        ctx.beginPath(); ctx.arc(0, 0, size, 0, Math.PI * 2); ctx.fill();
+      } else {
+        // 绕斜轴轻摆，再在晶面内自转。主晶面始终朝向观者。
+        ctx.rotate(p.phase);
+        ctx.scale(size, size * Math.cos(p.tilt * sway));
+        ctx.rotate(p.spin * t);
+        ctx.imageSmoothingQuality = 'medium';
+        ctx.drawImage(p.image, -1.28, -1.28, 2.56, 2.56);
+        // 反光随晶面转动在不同顶点短暂出现。
+        const light = t * 2.4 + p.phase;
+        ctx.rotate(Math.floor(light) * Math.PI / 3);
+        ctx.globalAlpha *= Math.pow(Math.sin(light * Math.PI), 8);
+        ctx.translate(0, -.96);
+        ctx.scale(.22, .27);
+        ctx.fillStyle = '#fff9e8';
+        glint(ctx);
+      }
+      ctx.restore();
+    }
   }
 
   // 用矢量绘制，避免额外图片请求；所有坐标均为相对粒子大小的局部坐标。
@@ -69,13 +219,9 @@
         ctx.moveTo(0, 0.98); ctx.lineTo(0, 1.48); ctx.stroke();
         ctx.fillRect(-0.09, 1.3, 0.18, 0.35);
         break;
-      case 'snow':
-        ctx.strokeStyle = '#eefaff'; ctx.lineWidth = 0.09;
-        for (var s = 0; s < 6; s++) {
-          ctx.rotate(Math.PI / 3);
-          ctx.beginPath(); ctx.moveTo(0, 0); ctx.lineTo(0, -1);
-          ctx.moveTo(-0.22, -0.55); ctx.lineTo(0, -0.75); ctx.lineTo(0.22, -0.55); ctx.stroke();
-        }
+      case 'glints':
+        ctx.globalAlpha *= .55 + .45 * Math.cos(p.age * 5 + p.phase);
+        glint(ctx);
         break;
       case 'stars':
         ctx.beginPath();
@@ -174,8 +320,12 @@
         lastClick = now;
         if (effect === 'fireworks') {
           if (rockets.length < 4 && sparksFw.length + rockets.length * 70 < 420) launchRocketAt(e.clientX, e.clientY);
+        } else if (effect === 'snow') {
+          snowBurst(e.clientX, e.clientY);
         } else {
           burst(e.clientX, e.clientY);
+          // 快速连点保持固定上限，旧的一批先退场。
+          if (clicks.length > 64) clicks.splice(0, clicks.length - 64);
         }
         // 日常纯背景没有常驻动画，只在点击后临时唤醒。
         if (rafId === null) { lastFrame = now; rafId = requestAnimationFrame(tick); }
@@ -184,32 +334,84 @@
 
       function rnd(a, b) { return a + Math.random() * (b - a); }
 
+      function snowBurst(x, y) {
+        const scale = W <= 760 ? .8 : 1;
+        // 在点击处起势，主晶体向留白处舒展。只在点击时读一次聊天窗边界。
+        const margin = 36 * scale;
+        const chat = document.querySelector('.chat-window')?.getBoundingClientRect();
+        let tx = x, ty = y - margin;
+        if (chat && y >= chat.bottom && x >= chat.left - margin && x <= chat.right + margin) {
+          ty = Math.max(ty, chat.bottom + margin);
+        } else if (chat && y >= chat.top && y <= chat.bottom) {
+          if (x <= chat.left) tx = Math.min(tx, chat.left - margin);
+          if (x >= chat.right) tx = Math.max(tx, chat.right + margin);
+        }
+        const group = {
+          kind: 'snow', x, y, age: 0, life: 2.65, flakes: [],
+          dx: Math.max(margin, Math.min(W - margin, tx)) - x,
+          dy: Math.max(margin, Math.min(H - margin, ty)) - y
+        };
+        // 同一处连点时让旧晶体先淡出；其它位置最多保留三组和正在退场的余光。
+        for (const [i, old] of clicks.entries()) {
+          if (i >= 2 || Math.hypot(old.x - x, old.y - y) < 60 * scale) {
+            old.life = Math.min(old.life, old.age + .28);
+          }
+        }
+        function addFlake({ image, size, distance = 0, direction = 0, delay = 0, life, opacity, tilt }) {
+          group.flakes.push({
+            image, size: size * scale, delay, life, opacity, tilt,
+            dx: Math.cos(direction) * distance * scale, dy: Math.sin(direction) * distance * scale * .81,
+            fall: rnd(32, 44) * scale, phase: rnd(0, 2 * Math.PI),
+            spin: rnd(-.85, .85)
+          });
+        }
+        // 从后向前绘制碎雪、五片错开的小雪花和位于点击中心的主晶体。
+        const angle = rnd(0, 2 * Math.PI);
+        for (let i = 0; i < 6; i++) {
+          addFlake({ size: rnd(.7, 1.8), distance: rnd(42, 128), direction: angle + i * Math.PI / 3,
+            life: rnd(.8, 1.6), opacity: .64 });
+        }
+        for (let i = 0; i < 5; i++) {
+          const direction = angle + i * 2 * Math.PI / 5 + rnd(-.22, .22);
+          addFlake({ image: crystal('small'), size: rnd(9, 16), distance: rnd(74, 112), direction,
+            delay: rnd(.14, .26), life: rnd(1.8, 2.55), opacity: rnd(.68, .9), tilt: rnd(.5, 1) });
+        }
+        const shape = ['fern', 'plate', 'lace'][Math.floor(rnd(0, 3))];
+        addFlake({ image: crystal(shape), size: rnd(29, 33), life: group.life, opacity: .93, tilt: .45 });
+        clicks.unshift(group);
+        if (clicks.length > 5) clicks.pop();
+      }
+
       function burst(x, y) {
         var rising = /^(lanterns|balloons|hearts|fireflies)$/.test(effect);
         var large = /^(lanterns|balloons|pumpkins)$/.test(effect);
         var count = effect === 'ripples' ? 3 : large || effect === 'flowers' ? 4 : 9;
+        var hearth = theme.motif === 'hearth';
+        var rain = hearth && effect === 'ripples';
         var green = theme.season === 'spring' || theme.season === 'summer';
         var palettes = {
           leaves: green ? ['#a9ca7c', '#79ac80', '#d0dda0'] : ['#dca153', '#c97449', '#eac578'],
           petals: ['#ffd2df', '#eeb5ce', '#ffe7d6'], lanterns: ['#de6852', '#d8504c', '#ec9063'],
           hearts: ['#eaa8bd', '#ffd1da', '#e786a7'], balloons: ['#ecc885', '#9ecbd0', '#ddaed0'],
-          pumpkins: ['#e9a054', '#f1ba69'], flowers: ['#efd38e', '#f8e6ab']
+          pumpkins: ['#e9a054', '#f1ba69'], flowers: ['#efd38e', '#f8e6ab'],
+          glints: ['#fff8d9', '#ffcd90', '#d0ecff']
         };
         var colors = palettes[effect] || [accent || '#e6d49c'];
+        if (rain) colors = ['#d6efff', '#aacce4'];
+        if (hearth && effect === 'fireflies') colors = ['#cee7ff99', '#f8d3ad80'];
         for (var i = 0; i < count; i++) {
           var spread = i - (count - 1) / 2;
           clicks.push({
-            kind: effect, x: x + spread * (large ? 12 : 3) + rnd(-4, 4), y: y + rnd(-6, 6), age: -i * 0.025,
+            kind: effect, x: rain ? x : x + spread * (large ? 12 : 3) + rnd(-4, 4),
+            y: rain ? y : y + rnd(-6, 6), age: -i * (rain ? .21 : .025),
             life: effect === 'lanterns' || effect === 'balloons' ? 3.4 : 2.6,
             vx: spread * (large ? 28 : 16) + rnd(-8, 8), vy: rising ? rnd(-65, -35) : rnd(-70, -25),
             rot: effect === 'lanterns' || effect === 'balloons' || effect === 'ripples' ? 0 : rnd(-1.5, 1.5),
             vr: rnd(-0.8, 0.8), phase: rnd(0, Math.PI * 2),
-            size: large ? rnd(12, 17) : rnd(6, 11),
+            size: rain ? 13 : large ? rnd(12, 17) : rnd(6, 11),
             color: colors[Math.floor(rnd(0, colors.length))]
           });
         }
-        // 快速连点保持固定上限，旧的一批先退场。
-        if (clicks.length > 64) clicks.splice(0, clicks.length - 64);
       }
 
       function tickClicks(dt) {
@@ -218,6 +420,7 @@
           p.age += dt;
           if (p.age >= p.life) { clicks.splice(i, 1); continue; }
           if (p.age < 0) continue;
+          if (p.kind === 'snow') { drawSnow(ctx, p); continue; }
           if (p.kind !== 'ripples') {
             p.x += (p.vx + Math.sin(p.age * 3 + p.phase) * 14) * dt;
             p.y += p.vy * dt;
