@@ -41,11 +41,13 @@ const dates = {
   '2026-11-26': 'thanksgiving', '2026-02-14': 'valentine',
   '2026-03-12': 'arbor-day', '2026-06-01': 'childrens-day',
   '2026-10-31': 'halloween', '2026-03-20': 'chunfen',
-  '2026-12-22': 'dongzhi', '2026-12-31': 'new-year'
+  '2026-12-22': 'dongzhi', '2026-12-31': 'new-year',
+  '2027-01-01': 'new-year', '2027-01-02': 'new-year', '2027-01-03': 'winter'
 };
 for (const [date, expected] of Object.entries(dates)) assert.equal(engine.resolve(at(date)).id, expected, date);
 assert.equal(engine.resolve(new Date(2026, 5, 15, 2)).id, 'night');
 assert.equal(engine.resolve(at('2026-06-15')).id, 'summer');
+assert.equal(engine.resolve(at('2027-01-01')).wallpaper, 'assets/wallpapers/new-year.webp');
 const winter = hour => new Date(2026, 11, 29, hour);
 assert.equal(engine.resolve(winter(18)).id, 'winter');
 assert.equal(engine.resolve(winter(19)).id, 'hearth-snow');

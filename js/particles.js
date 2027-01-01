@@ -9,6 +9,7 @@
   var rafId = null;
   var onResize = null;
   var onClick = null;
+  var fireworks = null;
 
   function clickEffect(theme, type) {
     if (theme.motif === 'hearth') {
@@ -294,6 +295,7 @@
       var clicks = [];
       var lastClick = -Infinity;
       var lastFrame = performance.now();
+      if (type === 'fireworks') fireworks = window.Fireworks.create(ctx, theme);
 
       function resize() {
         dpr = Math.min(window.devicePixelRatio || 1, 2);
@@ -301,6 +303,7 @@
         canvas.width = W * dpr; canvas.height = H * dpr;
         canvas.style.width = W + 'px'; canvas.style.height = H + 'px';
         ctx.setTransform(dpr, 0, 0, dpr, 0, 0);
+        if (fireworks) fireworks.resize(W, H);
       }
       resize();
       onResize = resize;
@@ -311,7 +314,7 @@
         if (e.defaultPrevented || e.button !== 0 || e.detail === 0 ||
             document.documentElement.hasAttribute('data-loading') || document.querySelector('dialog[open]')) return;
         if (!e.target || !e.target.closest || e.target.closest(
-          '.chat-window, button, a, input, textarea, select, label, dialog, [role="button"], [role="dialog"], [contenteditable]:not([contenteditable="false"])'
+          '.chat-window, .firework-palette, button, a, input, textarea, select, label, dialog, [role="button"], [role="dialog"], [contenteditable]:not([contenteditable="false"])'
         )) return;
         var selection = window.getSelection();
         if (selection && !selection.isCollapsed) return;
@@ -319,7 +322,7 @@
         if (now - lastClick < 180) return;
         lastClick = now;
         if (effect === 'fireworks') {
-          if (rockets.length < 4 && sparksFw.length + rockets.length * 70 < 420) launchRocketAt(e.clientX, e.clientY);
+          fireworks.launch(e.clientX, e.clientY);
         } else if (effect === 'snow') {
           snowBurst(e.clientX, e.clientY);
         } else {
@@ -461,57 +464,12 @@
 
       for (var i = 0; i < density; i++) ps.push(spawn(true));
 
-      // 烟花：火箭升空 → 顶点爆发（借鉴 Caleb Miller fireworks 的思路：
-      // 拖尾用 destination-out 把旧帧向透明衰减——透明画布版的"长曝光"）
-      var rockets = [];
-      var sparksFw = [];
-      var flashes = [];
-      var fwColors = null;
-      function launchRocket() {
-        rockets.push({
-          x: rnd(W * 0.2, W * 0.8),
-          y: H + 10,
-          vy: -rnd(H * 0.011, H * 0.014),
-          targetY: rnd(H * 0.15, H * 0.45)
-        });
-      }
-      // 点击发射：火箭从点击处正下方升空，在点击高度爆炸
-      function launchRocketAt(x, y) {
-        rockets.push({
-          x: Math.min(Math.max(x, 20), W - 20),
-          y: H + 10,
-          vy: -rnd(H * 0.011, H * 0.014),
-          targetY: Math.min(Math.max(y, H * 0.08), H * 0.8)
-        });
-      }
-      function explode(x, y) {
-        if (!fwColors) fwColors = [accentRGB, '#ffd76b', '#ffffff'];
-        var color = fwColors[Math.floor(Math.random() * fwColors.length)];
-        var n = 70;
-        for (var j = 0; j < n; j++) {
-          var a = (j / n) * Math.PI * 2 + rnd(-0.06, 0.06);
-          var v = rnd(1.2, 3.6);
-          sparksFw.push({ x: x, y: y, px: x, py: y, vx: Math.cos(a) * v, vy: Math.sin(a) * v, life: 1, color: color });
-        }
-        flashes.push({ x: x, y: y, life: 1 });
-        // 通知音效层（js/audio.js 监听；没启用声音时无副作用）
-        document.dispatchEvent(new CustomEvent('firework-burst'));
-      }
-
       var accentRGB = accent || '#f5c26b';
 
       function tick(now) {
         var dt = Math.min(Math.max((now - lastFrame) / 1000, 0), 0.05);
         lastFrame = now;
-        if (type === 'fireworks') {
-          // 拖尾：旧帧向透明衰减，而不是清屏
-          ctx.globalCompositeOperation = 'destination-out';
-          ctx.fillStyle = 'rgba(0,0,0,0.22)';
-          ctx.fillRect(0, 0, W, H);
-          ctx.globalCompositeOperation = 'source-over';
-        } else {
-          ctx.clearRect(0, 0, W, H);
-        }
+        ctx.clearRect(0, 0, W, H);
 
         for (var i = 0; i < ps.length; i++) {
           var p = ps[i];
@@ -570,55 +528,7 @@
           }
         }
 
-        if (type === 'fireworks') {
-          if (Math.random() < 0.004 && rockets.length < 3 && sparksFw.length + rockets.length * 70 < 420) launchRocket();
-
-          // 加法混合：光点重叠处更亮
-          ctx.globalCompositeOperation = 'lighter';
-
-          // 火箭：升空拖出亮线，到达目标高度或失速即爆发
-          ctx.strokeStyle = '#fff';
-          ctx.lineWidth = 1.4;
-          for (var r = rockets.length - 1; r >= 0; r--) {
-            var rk = rockets[r];
-            rk.y += rk.vy; rk.vy *= 0.992;
-            ctx.globalAlpha = 0.9;
-            ctx.beginPath(); ctx.moveTo(rk.x, rk.y); ctx.lineTo(rk.x, rk.y - rk.vy * 2.5); ctx.stroke();
-            if (rk.y <= rk.targetY || rk.vy > -1) { explode(rk.x, rk.y); rockets.splice(r, 1); }
-          }
-
-          // 爆发火花：重力 + 空气阻力，画线段形成拖尾
-          ctx.lineWidth = 1.2;
-          for (var b = sparksFw.length - 1; b >= 0; b--) {
-            var s = sparksFw[b];
-            s.px = s.x; s.py = s.y;
-            s.x += s.vx; s.y += s.vy;
-            s.vx *= 0.985; s.vy = s.vy * 0.985 + 0.045;
-            s.life -= 0.011;
-            if (s.life <= 0) { sparksFw.splice(b, 1); continue; }
-            ctx.globalAlpha = Math.min(s.life * 1.4, 1);
-            ctx.strokeStyle = s.color;
-            ctx.beginPath(); ctx.moveTo(s.px, s.py); ctx.lineTo(s.x, s.y); ctx.stroke();
-          }
-
-          // 爆点闪光：白 → 橙的径向渐变快速消散
-          for (var f = flashes.length - 1; f >= 0; f--) {
-            var fl = flashes[f];
-            fl.life -= 0.07;
-            if (fl.life <= 0) { flashes.splice(f, 1); continue; }
-            var fr = 46 * (1 - fl.life * 0.4);
-            var fg = ctx.createRadialGradient(fl.x, fl.y, 0, fl.x, fl.y, fr);
-            fg.addColorStop(0, 'rgba(255,255,255,' + (fl.life * 0.9) + ')');
-            fg.addColorStop(0.3, 'rgba(255,170,60,' + (fl.life * 0.35) + ')');
-            fg.addColorStop(1, 'rgba(255,140,20,0)');
-            ctx.globalAlpha = 1;
-            ctx.fillStyle = fg;
-            ctx.beginPath(); ctx.arc(fl.x, fl.y, fr, 0, 7); ctx.fill();
-          }
-
-          ctx.globalCompositeOperation = 'source-over';
-        }
-
+        if (fireworks) fireworks.tick(dt);
         tickClicks(dt);
         ctx.globalAlpha = 1;
         rafId = type !== 'none' || clicks.length ? requestAnimationFrame(tick) : null;
@@ -626,6 +536,7 @@
       tick(lastFrame);
     },
     stop: function () {
+      if (fireworks) { fireworks.stop(); fireworks = null; }
       if (rafId !== null) { cancelAnimationFrame(rafId); rafId = null; }
       if (onResize) { window.removeEventListener('resize', onResize); onResize = null; }
       if (onClick) { window.removeEventListener('click', onClick); onClick = null; }

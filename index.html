@@ -62,6 +62,10 @@
 
   <div class="app-shell">
     <aside class="welcome-panel" aria-label="欢迎">
+      <div class="river-greeting">
+        <h1>新岁安好</h1>
+        <span><b>元旦</b><time id="river-date"></time></span>
+      </div>
       <p class="eyebrow"><span class="live-dot" aria-hidden="true"></span> A LITTLE SPACE FOR YOU</p>
       <h1>此刻，<br>见字如面<span class="title-period">。</span></h1>
       <p class="welcome-copy">我是 <span data-identity="name">{{NAME}}</span>，欢迎来我的线上小屋。<br>聊聊作品、分享近况，或者只是打个招呼。</p>
@@ -102,7 +106,27 @@
     <p class="composer-note">一扇小小的聊天窗，连接此刻的你和我。<a href="assets/audio/CREDITS.md" target="_blank" rel="noopener">音乐来源</a></p>
   </main>
   </div>
-  <footer class="site-footer"><span>四时有序 · 来去随心</span><span>MADE OF LITTLE MOMENTS <span aria-hidden="true">✳</span></span></footer>
+  <footer class="site-footer">
+    <div class="firework-palette" role="group" aria-label="选择一种烟花燃放" hidden>
+      <span>放烟花</span>
+      <button type="button" data-shell="willow" title="燃放金柳">
+        <svg viewBox="0 0 32 32" aria-hidden="true"><path d="M2 23C2 4 13 4 16 16C19 4 30 4 30 23M6 26C6 6 15 6 16 16C17 6 26 6 26 26M11 28Q11 7 16 16Q21 7 21 28M16 3V8M7 3L10 6M25 3L22 6"/></svg>金柳
+      </button>
+      <button type="button" data-shell="peony" title="燃放牡丹">
+        <svg viewBox="0 0 32 32" aria-hidden="true"><path d="M16 2V11M16 21V30M2 16H11M21 16H30M6 6L12 12M20 20L26 26M6 26L12 20M20 12L26 6M11 4L13 9M19 23L21 28M4 11L9 13M23 19L28 21M28 11L23 13M9 19L4 21M21 4L19 9M13 23L11 28"/><circle cx="16" cy="16" r="2"/></svg>牡丹
+      </button>
+      <button type="button" data-shell="ring" title="燃放星环">
+        <svg viewBox="0 0 32 32" aria-hidden="true"><circle cx="16" cy="16" r="11" stroke-dasharray="1 3"/><ellipse cx="16" cy="16" rx="15" ry="5" transform="rotate(-27 16 16)"/><path d="M16 13V19M13 16H19"/></svg>星环
+      </button>
+      <button type="button" data-shell="heart" title="燃放心愿">
+        <svg viewBox="0 0 32 32" aria-hidden="true"><path d="M16 27C11 22 3 18 3 11A7 7 0 0 1 16 8A7 7 0 0 1 29 11C29 18 21 22 16 27Z" stroke-dasharray="2 2.8"/><path d="M16 12V20M12 16H20"/></svg>心愿
+      </button>
+      <button type="button" data-shell="bouquet" title="燃放花雨">
+        <svg viewBox="0 0 32 32" aria-hidden="true"><path d="M17 2V12M12 7H22M14 4L20 10M14 10L20 4M7 11V21M2 16H12M4 13L10 19M4 19L10 13M25 13V23M20 18H30M22 15L28 21M22 21L28 15M15 28Q14 22 10 20M17 28Q18 23 21 22M16 21L17 15"/></svg>花雨
+      </button>
+    </div>
+    <span>四时有序 · 来去随心</span><span>MADE OF LITTLE MOMENTS <span aria-hidden="true">✳</span></span>
+  </footer>
   </div>
 
   <dialog id="theme-dialog" class="theme-dialog" aria-labelledby="theme-dialog-title">
@@ -166,6 +190,7 @@
   <script src="js/identity.js"></script>
   <script src="js/content.js"></script>
   <script src="js/projects.js"></script>
+  <script src="js/fireworks.js"></script>
   <script src="js/particles.js"></script>
   <script src="js/audio.js"></script>
   <script src="js/liuyao.js"></script>

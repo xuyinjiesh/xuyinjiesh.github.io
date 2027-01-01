@@ -1,5 +1,6 @@
-# 原版烟火音效
+# 烟花音效底稿
 
-这三段文件是原有的程序合成音效，保留为火星尾音微调的原始底稿，不随网页部署。
+- `fireworks-1.wav` 至 `fireworks-3.wav` 是本站原有的程序合成音效，新混音保留了其中的低频。
+- `river.wav` 是 OpenAI Sound 生成的 12 秒烟花音效，转为 24 kHz 单声道。依次为升空、低沉爆声、短促爆声、碎响和远处的回声。
 
-运行 `python3 .github/scripts/generate_fireworks.py` 可生成播放素材。脚本仅调整 180 ms 之后的火星尾音，保留原采样率、单声道、时长、开头爆声与峰值；维护时需要 numpy、scipy。
+安装 NumPy 后，在仓库根目录运行 `python3 .github/scripts/generate_fireworks.py`，生成一段升空声和五种开花声。部署仅使用 `assets/audio/` 下的成品。

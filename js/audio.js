@@ -4,7 +4,7 @@
  * 时刻由调用方按太阳高度角喂入（见 js/chat.js 的蓝调时刻计算）。
  * 天气音效层：assets/audio/<mood>.mp3 或 .wav（rain / thunder / wind），低音量叠在音乐下，
  * 由调用方按“跟随天气”开关喂入 mood（见 js/chat.js）。
- * 烟花音效：assets/audio/fireworks-<n>.wav（程序合成），由粒子爆发事件触发，归总开关管。
+ * 烟花音效：assets/audio/fireworks-*.wav，由升空、爆发事件触发，归总开关管。
  * 浏览器禁止手势前播放有声内容，play() 被拒时自动等待首次手势。
  * 切走标签页/切到别的 App：渐出至静音后暂停，回来从原进度渐入。
  * 页面卸载时立即收尾；前进/后退缓存恢复后可继续渐入。
@@ -59,7 +59,7 @@
     if (el) el.volume = Math.max(0, Math.min(1, levels.music * levels.presence));
     if (sfx) sfx.volume = Math.max(0, Math.min(1, levels.sfx * levels.presence));
     bursts.forEach(function (voice) {
-      voice.el.volume = voice.level * levels.bursts * levels.presence;
+      voice.setVolume(voice.level * levels.bursts * levels.presence);
     });
   }
 
@@ -338,51 +338,122 @@
     });
   }
 
-  // ---- 烟花单次音效：由 js/particles.js 的 firework-burst 事件驱动 ----
-  // 沿用原版爆声，仅细调火星尾音；保持原音量与原速，最多三声重叠。
-  // 相邻爆发选用不同素材，避免同一段音效连续重复。
-  var BURST_SFX = [
-    'assets/audio/fireworks-1.wav?v=3',
-    'assets/audio/fireworks-2.wav?v=3',
-    'assets/audio/fireworks-3.wav?v=3'
-  ];
+  // 升空与开花跟随同一颗礼花的飞行时间和横坐标。单次手势解锁后缓存解码结果。
+  var reports = {
+    peony: [1, .28], willow: [2, .19], ring: [3, .29], heart: [4, .27], bouquet: [5, .31]
+  };
+  var audioContext = null;
+  var buffers = new Map();
+  var lastLiftAt = -Infinity;
+
+  function soundPath(id) { return 'assets/audio/fireworks-' + id + '.wav?v=4'; }
+
+  function prepareFireworks() {
+    if (!enabled || isAway() || !theme || !theme.particles || theme.particles.type !== 'fireworks' ||
+        !window.AudioContext || !window.fetch || document.documentElement.dataset.motion === 'reduce') return;
+    if (!audioContext) {
+      if (navigator.userActivation && !navigator.userActivation.hasBeenActive) return;
+      try { audioContext = new AudioContext(); } catch (e) { return; }
+    }
+    if (audioContext.state === 'suspended') audioContext.resume().catch(function () {});
+    if (buffers.size) return;
+    var effects = Object.values(reports).map(function (report) { return report[0]; });
+    ['lift'].concat(effects).forEach(function (id) {
+      buffers.set(id, null);
+      fetch(soundPath(id)).then(function (response) { return response.arrayBuffer(); })
+        .then(function (bytes) { return audioContext.decodeAudioData(bytes); })
+        .then(function (buffer) { buffers.set(id, buffer); })
+        .catch(function () { /* 单个素材解码失败时交给 Audio。 */ });
+    });
+  }
+  document.addEventListener('pointerdown', prepareFireworks);
+  document.addEventListener('keydown', prepareFireworks);
 
   function stopBursts() {
-    bursts.slice().forEach(function (voice) {
-      voice.el.pause();
-      voice.cleanup();
-    });
-    lastBurstAt = -Infinity;
+    bursts.slice().forEach(function (voice) { voice.stop(); });
+    lastBurstAt = lastLiftAt = -Infinity;
   }
+  document.addEventListener('firework-stop', stopBursts);
 
-  document.addEventListener('firework-burst', function () {
-    if (!enabled || isAway() || bursts.length >= 3) return;
-    var now = performance.now();
-    if (now - lastBurstAt < 140) return;
-    var index = lastBurstIndex < 0 ? Math.floor(Math.random() * BURST_SFX.length)
-      : (lastBurstIndex + 1 + Math.floor(Math.random() * (BURST_SFX.length - 1))) % BURST_SFX.length;
-    lastBurstAt = now;
-    lastBurstIndex = index;
-    var a = new Audio();
+  function playShot(id, level, rate, x) {
+    var a = null;
     var voice = {
-      el: a,
-      level: BURST_VOLUME,
+      lift: id === 'lift',
+      level: level,
       cleanup: function () {
-        a.removeEventListener('ended', voice.cleanup);
-        a.removeEventListener('error', voice.cleanup);
+        if (a) {
+          a.removeEventListener('ended', voice.cleanup);
+          a.removeEventListener('error', voice.cleanup);
+        }
         var i = bursts.indexOf(voice);
         if (i !== -1) bursts.splice(i, 1);
       }
     };
-    a.src = BURST_SFX[index];
-    a.volume = voice.level * levels.bursts * levels.presence;
-    a.playbackRate = 1;
+    var volume = level * levels.bursts * levels.presence;
+    var buffer = buffers.get(id);
+    if (buffer && audioContext.state === 'running') {
+      var source = audioContext.createBufferSource();
+      source.buffer = buffer;
+      source.playbackRate.value = rate;
+      var gain = audioContext.createGain();
+      gain.gain.value = volume;
+      source.connect(gain);
+      if (audioContext.createStereoPanner) {
+        var panner = audioContext.createStereoPanner();
+        panner.pan.value = Math.max(-.68, Math.min(.68, (x - .5) * 1.36));
+        gain.connect(panner).connect(audioContext.destination);
+      } else gain.connect(audioContext.destination);
+      voice.setVolume = function (v) { gain.gain.value = v; };
+      voice.stop = function () { source.stop(); voice.cleanup(); };
+      source.onended = voice.cleanup;
+      bursts.push(voice);
+      source.start();
+      return;
+    }
+
+    // 浏览器不支持 Web Audio 或第一次点击还在解码时，及时播放同一段本地音效。
+    a = new Audio();
+    a.src = soundPath(id);
+    a.volume = volume;
+    a.playbackRate = rate;
+    a.preservesPitch = false;
     a.playsInline = true;
+    voice.setVolume = function (v) { a.volume = v; };
+    voice.stop = function () { a.pause(); voice.cleanup(); };
     a.addEventListener('ended', voice.cleanup);
     a.addEventListener('error', voice.cleanup);
     bursts.push(voice);
     var p = a.play();
-    if (p && p.catch) p.catch(voice.cleanup); // 手势前静默，同时归还播放名额。
+    if (p && p.catch) p.catch(voice.cleanup);
+  }
+
+  document.addEventListener('firework-launch', function (event) {
+    if (!enabled || isAway() || bursts.some(function (voice) { return voice.lift; })) return;
+    var now = performance.now();
+    if (now - lastLiftAt < 380) return;
+    lastLiftAt = now;
+    prepareFireworks();
+    var d = event.detail;
+    playShot('lift', d.auto ? .012 : .031, .75 / d.flight, d.x);
+  });
+
+  document.addEventListener('firework-burst', function (event) {
+    if (!enabled || isAway()) return;
+    var now = performance.now();
+    var playing = bursts.filter(function (voice) { return !voice.lift; }).length;
+    if (playing >= 3 || now - lastBurstAt < 140) return;
+    lastBurstAt = now;
+    var d = event && event.detail;
+    var report = d && reports[d.kind];
+    if (report) {
+      var level = report[1] * (d.auto ? .52 : 1) / Math.sqrt(1 + playing);
+      playShot(report[0], level, .96 + Math.random() * .08, d.x);
+    } else {
+      // 兼容未标记花型的爆发事件。
+      var count = Object.keys(reports).length;
+      lastBurstIndex = (lastBurstIndex + 1 + Math.floor(Math.random() * (count - 1))) % count;
+      playShot(lastBurstIndex + 1, BURST_VOLUME, 1, .5);
+    }
   });
 
   window.AmbientAudio = {
@@ -402,6 +473,7 @@
       setLevel('bursts', 1);
       stopFade('presence');
       setLevel('presence', isAway() ? 0 : 1);
+      prepareFireworks();
       ensureEl();
       startPlayback();
       applyMood();
@@ -411,6 +483,7 @@
       if (theme && t && theme.id !== t.id) stopBursts();
       theme = t;
       if (!enabled || !el) return;
+      prepareFireworks();
       // 相邻节气共用曲目时保留播放进度，也保留正在进行的切换。
       if (sameTrack && !changingTrack) { setMediaMeta(); return; }
       changeTrack(); // 淡出换曲再淡入

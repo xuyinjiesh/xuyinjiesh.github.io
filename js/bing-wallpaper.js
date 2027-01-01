@@ -1,4 +1,4 @@
-/* 默认 Bing 每日壁纸，手动固定后在本机保存同一张图片。
+/* 默认 Bing 每日壁纸，元旦优先江景。手动选择的每日更新和固定图片始终优先。
  * 用 Blob URL 复用已下载的图片，避免随机接口在预览、应用时返回不同图片。
  */
 (function () {
@@ -18,6 +18,7 @@
   var resetButton = document.getElementById('bing-reset');
   var dailyButton = document.getElementById('bing-daily');
   var daily = false;
+  var defaultDaily = false;
   var sceneKey = 'homepage.scene.v1';
   var badge = document.getElementById('bing-active');
   var selectionStatus = document.getElementById('theme-selection-status');
@@ -152,7 +153,7 @@
     }
   }
 
-  async function randomPreview(asDaily) {
+  async function randomPreview(asDaily, byDefault) {
     if (busy) return;
     var version = selectionVersion;
     restoreCancelled = true;
@@ -188,7 +189,7 @@
       if (!/^image\//i.test(blob.type) || !blob.size) throw new Error('Invalid image response');
       url = URL.createObjectURL(blob);
       var image = await decodeImage(url, controller.signal);
-      if (asDaily && selectionVersion !== version) return;
+      if (asDaily && (selectionVersion !== version || (byDefault && window.__theme.id === 'new-year'))) return;
       var previous = candidate;
       candidate = url;
       candidateBlob = blob;
@@ -201,11 +202,14 @@
         var old = applied;
         applied = candidate;
         daily = true;
+        defaultDaily = !!byDefault;
         root.style.setProperty('--bing-wallpaper', 'url("' + applied + '")');
         root.dataset.bingWallpaper = '';
         release(old);
         forgetSaved();
-        try { localStorage.removeItem(sceneKey); } catch (e) {}
+        if (!byDefault) {
+          try { localStorage.setItem(sceneKey, 'bing-daily'); } catch (e) {}
+        }
         memoryHint.textContent = '每天打开，遇见新的风景';
         status.textContent = '今日风景 · ' + metadata.date;
         notifyChange();
@@ -241,6 +245,19 @@
   }
 
   dailyButton.addEventListener('click', function () { randomPreview(true); });
+  document.addEventListener('themechange', function (event) {
+    // 跨过 12 月 31 日零点时，只撤下系统默认加载的每日图。
+    if (!daily || !defaultDaily || event.detail.id !== 'new-year') return;
+    daily = false;
+    var previous = applied;
+    applied = null;
+    release(previous);
+    root.style.removeProperty('--bing-wallpaper');
+    delete root.dataset.bingWallpaper;
+    memoryHint.textContent = '会记住已应用的壁纸';
+    status.textContent = '元旦期间展示江上花火';
+    notifyChange();
+  });
   randomButton.addEventListener('click', function () { randomPreview(false); });
   applyButton.addEventListener('click', function () {
     if (busy || !candidate) return;
@@ -273,9 +290,13 @@
   async function init() {
     var forced = new URLSearchParams(location.search).get('theme');
     if (forced && ThemeEngine.get(forced)) return;
-    try { if (localStorage.getItem(sceneKey)) return; } catch (e) {}
+    var choice;
+    try { choice = localStorage.getItem(sceneKey); } catch (e) {}
+    if (choice && choice !== 'bing-daily') return;
     await restoreSaved();
-    if (!applied && !restoreCancelled) await randomPreview(true);
+    if (!applied && !restoreCancelled && (choice || window.__theme.id !== 'new-year')) {
+      await randomPreview(true, !choice);
+    }
   }
   window.__bingWallpaperReady = init();
 })();

@@ -49,10 +49,11 @@ Kevin MacLeod 曲目的署名格式为："曲名" Kevin MacLeod (incompetech.com
 - 既有本地处理：立体声转单声道、重采样至 22050 Hz、首尾 0.05 秒淡变，便于循环。
 - 署名："Rain on Windows, Interior, A.wav" by InspectorJ，来自 Freesound.org，CC BY 4.0。
 
-### fireworks-1.wav / fireworks-2.wav / fireworks-3.wav
+### 烟花 · 江上花火
 
-沿用本站既有的程序合成音效，保留原版爆声、峰值、时长与 22050 Hz 单声道格式，仅细调 180 ms 之后的火星碎裂尾音；不含外部采样。
-原始底稿保存在 `.github/audio-sources/`；处理脚本为 `.github/scripts/generate_fireworks.py`（维护时需 numpy、scipy；页面播放无需依赖）。
+升空声与四段烟花声由 OpenAI Sound 生成，与本站已有的三段程序合成烟花混合。剪辑、调速、调整低频和碎响后，导出为 24 kHz 单声道 WAV。
+`fireworks-lift.wav` 跟随升空过程，`fireworks-1.wav` 至 `fireworks-5.wav` 依次对应牡丹、金柳、星环、心愿和花雨。
+源素材位于 `.github/audio-sources/`，用 `.github/scripts/generate_fireworks.py` 和 NumPy 生成播放文件。
 
 ## 许可说明与维护
 

@@ -187,19 +187,20 @@
     },
 
     'new-year': {
+      wallpaper: 'assets/wallpapers/new-year.webp',
       vars: {
-        '--bg-1': '#12355b', '--bg-2': '#050a14',
-        '--accent': '#ffd166', '--text': '#eef4fb', '--text-dim': 'rgba(238,244,251,.55)',
-        '--bubble-bg': 'rgba(255,255,255,.08)', '--bubble-user-bg': 'rgba(255,209,102,.26)',
+        '--bg-1': '#203569', '--bg-2': '#08122d',
+        '--accent': '#ffd596', '--text': '#fff8ed', '--text-dim': '#b9c7df',
+        '--bubble-bg': 'rgba(186,208,255,.11)', '--bubble-user-bg': 'rgba(255,199,128,.21)',
         '--bubble-blur': '18px'
       },
       particles: { type: 'fireworks', density: 1 },
-      persona: { name: '我', avatar: '🎇', status: '跨年在线' },
+      persona: { name: '我', avatar: '🎇', status: '在江边看烟花' },
       typingDelay: [400, 900],
       greetings: [
-        '新年快乐！新的一年，多多关照。🎆',
-        '新年好！去年的 flag 倒了几个不重要，今年继续。',
-        '新日历翻开第一页，欢迎光临。'
+        '新年好！江边刚好有个空位，一起看烟花吧。',
+        '新的一年，你想许个什么愿？',
+        '新岁平安。愿今年有很多值得记住的小事。'
       ],
       quickReplies: DEFAULT_QUICK
     },
@@ -383,7 +384,7 @@
     'spring-festival': ['春节', '灯火可亲，岁岁常安', 'lanterns'],
     'mid-autumn': ['中秋', '一轮月色，万家团圆', 'moon'],
     'national-day': ['国庆', '山河锦绣，万家灯火', 'fireworks'],
-    'new-year': ['元旦', '新岁序开，美好将至', 'fireworks'],
+    'new-year': ['元旦', '江上花火，灯映新岁', 'fireworks'],
     'xmas': ['圣诞', '把愿望，藏进冬夜的星光', 'christmas'],
     'birthday': ['生日', '又一岁，仍有热爱', 'balloons']
   };

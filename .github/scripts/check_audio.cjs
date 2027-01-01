@@ -16,7 +16,7 @@ function environment({ blocked = false, delayed = false, library = false } = {})
         listeners.get(type).add(listener);
       },
       removeEventListener(type, listener) { listeners.get(type)?.delete(listener); },
-      emit(type) { for (const listener of [...(listeners.get(type) || [])]) listener(); }
+      emit(type, detail) { for (const listener of [...(listeners.get(type) || [])]) listener({ type, detail }); }
     });
   }
   const document = target({ hidden: false, title: 'Test' });
@@ -236,4 +236,39 @@ failedBurst.emit('error');
 for (let i = 0; i < 3; i++) { rejectedBursts.advance(180); rejectedBursts.document.emit('firework-burst'); }
 assert.equal(rejectedBursts.audios.length, 10, 'Failed files also release burst slots');
 
-console.log('Passed music/audio lifecycle, source fallback, firework variation/limits, rejection cleanup, and one-shot mute/visibility/navigation without rAF.');
+// The lift matches the rocket's flight. It has one independent voice so that it
+// cannot displace the report, even when the file is still playing at the apex.
+const show = environment();
+const flight = { kind: 'peony', x: .33, auto: false, flight: .6 };
+show.document.emit('firework-launch', flight);
+assert.equal(show.audios.length, 0);
+show.api.setEnabled(true);
+show.document.emit('firework-launch', flight);
+const lift = show.audios[1];
+assert.ok(lift.src.includes('fireworks-lift.wav'));
+near(lift.playbackRate, 1.25);
+show.advance(410);
+show.document.emit('firework-launch', flight);
+assert.equal(show.audios.length, 2);
+const kinds = ['peony', 'willow', 'ring', 'heart', 'bouquet'];
+for (const [index, kind] of kinds.entries()) {
+  show.advance(200);
+  show.document.emit('firework-burst', { ...flight, kind });
+  const voice = show.audios.at(-1);
+  assert.ok(voice.src.includes('fireworks-' + (index + 1) + '.wav'), kind);
+  assert.ok(voice.playbackRate >= .96 && voice.playbackRate <= 1.04);
+  assert.ok(voice.volume > lift.volume);
+  voice.emit('ended');
+}
+show.advance(200);
+show.document.emit('firework-burst', { ...flight, auto: true });
+assert.ok(show.audios.at(-1).volume < show.audios[2].volume);
+show.document.emit('firework-stop');
+assert.ok(lift.paused && show.audios.at(-1).paused);
+for (const name of ['lift', 1, 2, 3, 4, 5]) {
+  const pcm = fs.readFileSync(path.join(__dirname, '../../assets/audio/fireworks-' + name + '.wav'));
+  assert.equal(pcm.toString('ascii', 0, 4), 'RIFF');
+  assert.equal(pcm.readUInt32LE(24), 24000);
+  assert.equal(pcm.readUInt32LE(40), pcm.length - 44);
+}
+console.log('Passed music/audio lifecycle, source fallback, firework cues, limits, rejection cleanup, and one-shot mute/visibility/navigation without rAF.');

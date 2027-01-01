@@ -554,6 +554,150 @@ html[data-motion="reduce"] *, html[data-motion="reduce"] *::before, html[data-mo
   .chat-window { border-radius: 16px 16px 0 0; }
 }
 
+/* 元旦 · 江上花火。保持画面水线在 70%，让岸灯、发射点与波光对齐。 */
+.river-greeting { display: none; }
+html[data-theme="new-year"]:not([data-bing-wallpaper]) {
+  --muted: #ccd6ec;
+  --hairline: #e5d7bf2e;
+}
+html[data-theme="new-year"]:not([data-bing-wallpaper]) .bg-wallpaper { background-position: 4% 70%; }
+html[data-theme="new-year"]:not([data-bing-wallpaper]) .bg-gradient {
+  background: linear-gradient(#060e2b66, transparent 21%, transparent 85%, #030c26a6);
+  animation: none;
+}
+html[data-theme="new-year"]:not([data-bing-wallpaper]) .welcome-panel > :not(.river-greeting) { display: none; }
+html:is([data-theme="new-year"], [data-theme="national-day"], [data-theme="birthday"]) #particles {
+  mix-blend-mode: screen;
+}
+html[data-theme="new-year"]:not([data-bing-wallpaper]) .river-greeting {
+  position: absolute; top: max(78px, 11.8dvh); left: 6%;
+  display: flex; align-items: flex-start; flex-direction: row-reverse; gap: 14px;
+  color: #ffebc7; text-shadow: 0 2px 16px #071633;
+}
+.river-greeting h1 {
+  writing-mode: vertical-rl; margin: 0;
+  font: 400 clamp(22px, min(3.7vw, 4.7dvh), 56px)/1.18 'Kaiti SC', KaiTi, var(--serif);
+  letter-spacing: .16em;
+}
+.river-greeting span { display: grid; justify-items: center; gap: 12px; padding-top: 3px; }
+.river-greeting b {
+  writing-mode: vertical-rl; padding: 5px 2px 4px; border-radius: 4px;
+  background: #b8392c; border: 1px solid #f48765; box-shadow: inset 0 0 0 2px #a23126;
+  font: 400 14px/1.25 var(--serif); letter-spacing: .12em; color: #fff2d6;
+}
+.river-greeting time { writing-mode: vertical-rl; font: 13px Georgia, serif; letter-spacing: .24em; }
+.river-greeting span::after { content: ''; width: 1px; height: 5dvh; background: linear-gradient(#ffe7ab99, transparent); }
+html[data-theme="new-year"] .chat-window {
+  background: linear-gradient(150deg, #0a1633c7, #0a1432a8);
+  border-color: #efd1aa45;
+  box-shadow: inset 0 1px 0 #fff3d412, 0 20px 72px #02071c52;
+}
+html[data-theme="new-year"] .avatar {
+  background: linear-gradient(145deg, #b64135, #78242b);
+  color: #ffedbd; border: 1px solid #ffc69199; box-shadow: inset 0 0 0 3px #8b2c28;
+}
+html[data-theme="new-year"] :is(.site-topbar, .site-footer) { text-shadow: 0 1px 6px #040d29; }
+.site-footer:has(.firework-palette:not([hidden])) { min-height: clamp(74px, 11dvh, 108px); }
+.firework-palette:not([hidden]) + span { display: none; }
+.firework-palette {
+  display: flex; align-items: center; gap: 2px; padding: 5px; color: #ffebca;
+  background: color-mix(in srgb, var(--bg-2) 72%, transparent); border: 1px solid #e7d9bd4a; border-radius: 18px;
+  backdrop-filter: blur(16px); -webkit-backdrop-filter: blur(16px); box-shadow: 0 5px 24px #040d2936;
+}
+.firework-palette > span { margin: 0 7px 0 14px; padding-right: 16px; border-right: 1px solid #f3d6ae42; font: 15px/26px var(--serif); letter-spacing: .12em; }
+.firework-palette button {
+  display: grid; justify-items: center; gap: 3px; width: clamp(46px, 4.2vw, 60px);
+  padding: 5px 0; border: 0; border-radius: 12px; background: transparent;
+  cursor: pointer; color: var(--text); font-size: .68rem; letter-spacing: .08em;
+  transition: background .2s, transform .2s;
+}
+.firework-palette svg { width: 24px; height: 24px; fill: none; stroke: var(--spark); stroke-linecap: round; stroke-width: 1.65; filter: drop-shadow(0 0 5px var(--spark)); }
+[data-shell="willow"] { --spark: #ffce77; }
+[data-shell="peony"] { --spark: #ff957b; }
+[data-shell="ring"] { --spark: #75ece3; }
+[data-shell="heart"] { --spark: #ff8bb9; }
+[data-shell="bouquet"] { --spark: #bea7ff; }
+@media (hover: hover) {
+  .firework-palette button:hover { background: #fff1d21a; transform: translateY(-2px); }
+}
+.firework-palette button:active { transform: scale(.91); background: #fff1d230; }
+@media (min-width: 761px) {
+  html[data-theme="new-year"]:not([data-bing-wallpaper]) .app-shell {
+    grid-template-columns: 1fr min(49%, 570px); gap: 0;
+  }
+  .site-content:has(.firework-palette:not([hidden])) .app-shell { grid-template-rows: minmax(0, 1fr); }
+  .site-content:has(.firework-palette:not([hidden])) .chat-window { max-height: 100%; }
+}
+@media (max-width: 760px) {
+  html[data-theme="new-year"]:not([data-bing-wallpaper]) {
+    --river-height: clamp(175px, min(42dvh, 100dvh - 404px), 500px);
+  }
+  html[data-theme="new-year"]:not([data-bing-wallpaper]) .bg-wallpaper {
+    height: var(--river-height);
+    mask-image: linear-gradient(black 84%, transparent);
+  }
+  html[data-theme="new-year"]:not([data-bing-wallpaper]) .site-topbar { min-height: 58px; }
+  html[data-theme="new-year"]:not([data-bing-wallpaper]) .welcome-panel {
+    display: block; padding: 0; height: calc(var(--river-height) * .91 - 58px);
+  }
+  html[data-theme="new-year"]:not([data-bing-wallpaper]) .river-greeting {
+    top: 63px; left: 18%; gap: 5px;
+  }
+  .river-greeting h1 { font-size: clamp(17px, 2.65dvh, 24px); }
+  .river-greeting b { font-size: 10px; }
+  .river-greeting time { font-size: 10px; }
+  .river-greeting span::after, .firework-palette:not([hidden]) ~ span { display: none; }
+  .site-footer:has(.firework-palette:not([hidden])) {
+    justify-content: center; min-height: calc(66px + env(safe-area-inset-bottom));
+  }
+  .firework-palette { background: transparent; border: none; padding: 0; width: min(100%, 396px); box-shadow: none; }
+  .firework-palette button { flex: 1; }
+  .firework-palette > span { font-size: 13px; margin: 0 4px; padding-right: 10px; }
+  html:is([data-theme="national-day"], [data-theme="birthday"], [data-theme="new-year"][data-bing-wallpaper])[data-motion="full"] .welcome-panel {
+    padding-top: clamp(16px, calc(35dvh - 145px), 102px);
+  }
+  html[data-theme="new-year"] .conversation-heading { display: none; }
+  html[data-theme="new-year"] .messages { padding-block: 14px 6px; }
+  html[data-theme="new-year"] .quick-replies { gap: 4px; padding: 6px 10px; }
+  html[data-theme="new-year"] .quick-replies button { padding: 8px 7px; }
+}
+@media (min-width: 761px) and (min-aspect-ratio: 2/1) {
+  html[data-theme="new-year"]:not([data-bing-wallpaper]) .river-greeting {
+    top: 14dvh; left: 11%; align-items: center;
+  }
+  .river-greeting h1 { writing-mode: horizontal-tb; }
+  .river-greeting time, .river-greeting span::after { display: none; }
+}
+@media (max-width: 760px) and (max-height: 700px) {
+  html[data-theme="new-year"]:not([data-bing-wallpaper]) .river-greeting { display: none; }
+}
+@media (max-width: 760px) and (max-height: 500px) {
+  html[data-theme="new-year"]:not([data-bing-wallpaper]) { --river-height: 100dvh; }
+  html[data-theme="new-year"]:not([data-bing-wallpaper]) .welcome-panel { display: none; }
+}
+/* 手机横屏时收起题字，把燃放按钮留在左侧江面下方。 */
+@media (min-width: 540px) and (max-height: 500px) {
+  html[data-theme="new-year"]:not([data-bing-wallpaper]) .site-content { padding: 0 12px 10px; }
+  html[data-theme="new-year"]:not([data-bing-wallpaper]) .site-topbar { min-height: 52px; }
+  html[data-theme="new-year"]:not([data-bing-wallpaper]) .app-shell { display: flex; flex-direction: row; justify-content: end; }
+  html[data-theme="new-year"]:not([data-bing-wallpaper]) .welcome-panel { display: none; }
+  html[data-theme="new-year"]:not([data-bing-wallpaper]) .chat-window {
+    flex: 0 0 clamp(300px, 53%, 490px); height: 100%; border-radius: 16px;
+  }
+  html[data-theme="new-year"] .chat-header { flex-wrap: nowrap; padding: 9px; }
+  html[data-theme="new-year"] .header-controls { max-width: 145px; flex-basis: auto; justify-content: end; margin: 0; }
+  html[data-theme="new-year"] :is(.conversation-heading, .composer-note) { display: none; }
+  html[data-theme="new-year"] .quick-replies { flex-wrap: nowrap; overflow-x: auto; padding: 6px 10px; }
+  html[data-theme="new-year"] .quick-replies button { padding: 7px; white-space: nowrap; }
+  html[data-theme="new-year"] .composer { padding: 4px 10px 8px; }
+  html[data-theme="new-year"]:not([data-bing-wallpaper]) .site-footer {
+    position: absolute; bottom: 5px; left: 8px; display: flex; min-height: 0; width: min(39%, 400px);
+  }
+  html[data-theme="new-year"] .firework-palette { width: 100%; padding: 2px; background: #071530bb; }
+  html[data-theme="new-year"] .firework-palette button { flex: 1; padding: 4px 0; }
+  html[data-theme="new-year"] :is(.site-footer > span, .firework-palette > span) { display: none; }
+}
+
 /* ---- 私信小纸条：气泡里的小表单 ---- */
 /* 宽度用 vw 兜底，窄屏也不会把气泡撑破（.msg 在手机上只有 88% 宽） */
 .note-card { display: flex; flex-direction: column; gap: .5rem; width: min(320px, 58vw); }

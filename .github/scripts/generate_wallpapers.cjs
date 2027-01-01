@@ -95,7 +95,9 @@ function motifArt(motif, accent, seed) {
   return art;
 }
 
+let generated = 0;
 Object.entries(themes).forEach(([id, theme], index) => {
+  if (theme.wallpaper) return; // 独立绘制的场景使用自己的海报，保留其余壁纸的序号。
   const bg1 = theme.vars['--bg-1'], bg2 = theme.vars['--bg-2'], accent = theme.vars['--accent'];
   const shift = index * 17 % 90;
   const isMoon = ['moon', 'stars', 'lanterns', 'christmas', 'pumpkins'].includes(theme.motif);
@@ -119,5 +121,6 @@ Object.entries(themes).forEach(([id, theme], index) => {
   <path fill="url(#grain)" d="M0 0H1600V1000H0Z"/>
   </svg>`;
   fs.writeFileSync(path.join(output, `${id}.svg`), svg);
+  generated++;
 });
-console.log(`Generated ${Object.keys(themes).length} SVG wallpapers.`);
+console.log(`Generated ${generated} SVG wallpapers.`);
