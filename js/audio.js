@@ -32,21 +32,25 @@
   var candidates = [];
   var candidateIdx = 0;
   // 曲目切换和页面显隐分别控制音量，切标签页不会打断换曲的回调。
-  var fades = { music: null, sfx: null, bursts: null, presence: null };
-  var levels = { music: 0, sfx: 0, bursts: 1, presence: document.hidden ? 0 : 1 };
+  var fades = { music: null, sfx: null, bursts: null, musicPresence: null, presence: null };
+  var levels = { music: 0, sfx: 0, bursts: 1, musicPresence: document.hidden ? 0 : 1, presence: document.hidden ? 0 : 1 };
   var pausedForVisibility = { music: false, sfx: false };
   var waitingForMusic = false;
   var waitingForSfx = false;
   var changingTrack = false;
   var currentTrack = null;
   var musicState = 'off';
+  var backgroundMusic = false;
   var pageHiding = false;
+  var musicAwayState = document.hidden;
   var awayState = document.hidden;
   var mediaSessionReady = false;
   var waitingGesture = false;
   var bursts = [];
   var lastBurstAt = -Infinity;
   var lastBurstIndex = -1;
+
+  function isMusicAway() { return pageHiding || (document.hidden && !backgroundMusic); }
 
   function isAway() { return pageHiding || document.hidden; }
 
@@ -57,7 +61,7 @@
 
   function setLevel(key, value) {
     levels[key] = value;
-    if (el) el.volume = Math.max(0, Math.min(1, levels.music * levels.presence));
+    if (el) el.volume = Math.max(0, Math.min(1, levels.music * levels.musicPresence));
     if (sfx) sfx.volume = Math.max(0, Math.min(1, levels.sfx * levels.presence));
     bursts.forEach(function (voice) {
       voice.setVolume(voice.level * levels.bursts * levels.presence);
@@ -106,12 +110,31 @@
   }
 
   function pauseForVisibility() {
-    if (el && !el.paused) { pausedForVisibility.music = enabled; el.pause(); }
     if (sfx && !sfx.paused) { pausedForVisibility.sfx = effectsEnabled && !!mood; sfx.pause(); }
     stopBursts(); // 一次性爆声离开后丢弃，返回时不从半截继续播放。
   }
 
+  function pauseMusicForVisibility() {
+    if (el && !el.paused) { pausedForVisibility.music = enabled; el.pause(); }
+  }
+
+  function syncMusicVisibility() {
+    var away = isMusicAway();
+    if (away === musicAwayState) return;
+    musicAwayState = away;
+    if (away) {
+      fadeTo('musicPresence', 0, pauseMusicForVisibility, FADE_OUT_MS);
+      return;
+    }
+    if (enabled && pausedForVisibility.music && el && el.src) {
+      pausedForVisibility.music = false;
+      tryPlay(el);
+    }
+    fadeTo('musicPresence', 1);
+  }
+
   function onVisibility() {
+    syncMusicVisibility();
     var away = isAway();
     if (away === awayState) return;
     awayState = away;
@@ -120,10 +143,6 @@
         if (isAway()) pauseForVisibility();
       }, FADE_OUT_MS);
       return;
-    }
-    if (enabled && pausedForVisibility.music && el && el.src) {
-      pausedForVisibility.music = false;
-      tryPlay(el);
     }
     if (effectsEnabled && pausedForVisibility.sfx && sfx && moodSrc) {
       pausedForVisibility.sfx = false;
@@ -137,6 +156,10 @@
     pageHiding = true;
     awayState = true;
     // 导航/刷新可能立即冻结或销毁页面，不能等待异步渐变结束。
+    musicAwayState = true;
+    stopFade('musicPresence');
+    setLevel('musicPresence', 0);
+    pauseMusicForVisibility();
     stopFade('presence');
     setLevel('presence', 0);
     pauseForVisibility();
@@ -204,7 +227,7 @@
     el.addEventListener('error', onError);
     el.addEventListener('playing', function () {
       if (!enabled) { el.pause(); return; }
-      if (isAway() && levels.presence === 0) {
+      if (isMusicAway() && levels.musicPresence === 0) {
         pausedForVisibility.music = true;
         el.pause();
         return;
@@ -256,7 +279,7 @@
     el.src = src;
     setMediaMeta(); // 换曲后同步系统媒体信息
     publishMusic('loading');
-    if (isAway()) pausedForVisibility.music = true;
+    if (isMusicAway()) pausedForVisibility.music = true;
     else tryPlay(el);
   }
 
@@ -485,6 +508,10 @@
       }
       ensureEl();
       startPlayback();
+    },
+    setBackgroundMusic: function (on) {
+      backgroundMusic = !!on;
+      syncMusicVisibility();
     },
     setEffectsEnabled: function (on) {
       if (effectsEnabled === !!on) return;

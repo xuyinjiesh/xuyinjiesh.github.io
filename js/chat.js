@@ -79,6 +79,23 @@
     if (window.AmbientAudio) window.AmbientAudio.setEffectsEnabled(effectsOn);
   });
 
+  var BACKGROUND_MUSIC_KEY = 'homepage.backgroundMusic.v1';
+  var $backgroundMusic = document.getElementById('background-music-toggle');
+  var backgroundMusicOn = false;
+  try { backgroundMusicOn = localStorage.getItem(BACKGROUND_MUSIC_KEY) === 'on'; } catch (e) {}
+
+  function syncBackgroundMusic() {
+    $backgroundMusic.setAttribute('aria-pressed', String(backgroundMusicOn));
+    $backgroundMusic.textContent = backgroundMusicOn ? '后台播放：开' : '后台播放：关';
+    if (window.AmbientAudio) window.AmbientAudio.setBackgroundMusic(backgroundMusicOn);
+  }
+
+  $backgroundMusic.addEventListener('click', function () {
+    backgroundMusicOn = !backgroundMusicOn;
+    try { localStorage.setItem(BACKGROUND_MUSIC_KEY, backgroundMusicOn ? 'on' : 'off'); } catch (e) {}
+    syncBackgroundMusic();
+  });
+
   function renderMusicBtn() {
     $music.setAttribute('aria-pressed', String(musicOn));
     $music.textContent = musicOn ? '音乐：开' : '音乐：关';
@@ -662,6 +679,7 @@
     syncParticles();
     renderMusicBtn();
     renderEffectsBtn();
+    syncBackgroundMusic();
     if (window.AmbientAudio) {
       window.AmbientAudio.setTheme(theme);
       syncMood();
